@@ -171,7 +171,7 @@ Each entry has: what was built, what to look at, and how to explain it to the pr
 
 **Caveats I should state**
 - Attention shows where information *flows*, not what *caused* the decision ("attention is not explanation"). Rollout also ignores the MLP layers.
-- In the hybrid, each token comes out of 3 convolution layers and "sees" about 0.4 s of signal, so a 0.08 s band is not as precise as it looks.
+- In the hybrid, each token comes out of 3 convolution layers and "sees" about 0.5 s of signal (a receptive field of 50 samples), so a 0.08 s band is not as precise as it looks.
 - Only leads II and V2 are plotted, but the model uses all 12 leads; the attention is over time only and cannot say *which lead* mattered.
 
 **How to explain this to my professor**

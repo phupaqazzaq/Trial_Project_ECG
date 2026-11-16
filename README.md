@@ -124,6 +124,7 @@ figures/        PNGs for slides
 docs/
   explanations.md   study notes, one entry per milestone
   qa_prep.md        15 likely questions with answers
+  mock_questions.md 236 mock oral-exam questions with short answers
 ```
 
 ## Disclaimer
