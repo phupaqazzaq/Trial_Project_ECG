@@ -1,0 +1,23 @@
+# Learning curve (plan Step 1): transformer trained on 50 % of folds 1-8, validation only.
+# Everything else is identical to configs/transformer.yaml.
+run_name: lc_transformer_50
+model: transformer
+model_args:
+  patch_size: 50    # 50 steps = 0.5 s -> 20 patches
+  d_model: 128
+  n_heads: 4
+  n_layers: 4
+  mlp_dim: 256
+  dropout: 0.1
+
+seed: 42
+batch_size: 64
+epochs: 50
+patience: 8
+lr: 0.0003
+weight_decay: 0.05
+use_pos_weight: false
+warmup_epochs: 5        # linear warmup, then cosine decay
+cosine_decay: true
+grad_clip: 1.0
+train_fraction: 0.5   # part of the training ECGs to keep (seeded random subset)

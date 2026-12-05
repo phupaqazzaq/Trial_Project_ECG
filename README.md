@@ -76,6 +76,7 @@ Run everything from the project root.
 | 8b. Confusion matrices (TP/FP/FN/TN per class) | `python -m src.confusion` | `results/confusion_matrix.md`, `results/confusion_matrix.csv`, `figures/confusion_matrices.png` |
 | 9. Bonus: autoencoder anomaly detection | `python -m src.anomaly --config configs/autoencoder.yaml` | `results/autoencoder/`, `figures/anomaly_score_histogram.png`, `figures/anomaly_reconstruction_examples.png` |
 | 10. Presentation | open `notebooks/presentation.ipynb` | loads saved results, no training |
+| 11. Learning curve (plan Step 1) | `python -m src.train --config configs/lc_cnn_10.yaml --no-test` for each `configs/lc_*.yaml`, then `python -m src.learning_curve` | `results/lc_*/`, `results/learning_curve.csv`, `figures/learning_curve.png` |
 
 Notes:
 - Each training run writes `results/<run>/`: `config.yaml`, `history.csv`, `best.pt` (not committed), `metrics.json`, and adds a row to `results/summary.csv`.
@@ -117,6 +118,7 @@ src/
   llm_report.py   plain-language report (local Qwen or Claude API, automatic checks, template fallback)
   app.py          local test website (Gradio)
   anomaly.py      bonus: autoencoder trained on normal ECGs, anomaly scores, figures
+  learning_curve.py  validation AUROC vs. number of training ECGs (train_fraction runs)
   utils.py        seeds, device, parameter count
 notebooks/      presentation.ipynb
 results/        metrics, tables, example reports
@@ -125,6 +127,7 @@ docs/
   explanations.md   study notes, one entry per milestone
   qa_prep.md        15 likely questions with answers
   mock_questions.md 236 mock oral-exam questions with short answers
+  plan_next_steps.md  plan after v1 (learning curve, overfitting, thresholds, seeds)
 ```
 
 ## Disclaimer

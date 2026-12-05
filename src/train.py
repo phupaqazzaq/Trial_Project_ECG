@@ -113,10 +113,12 @@ def main():
     with open(os.path.join(run_dir, "config.yaml"), "w") as f:
         yaml.safe_dump(config, f)
 
-    loaders, splits = get_dataloaders(config["batch_size"], config["seed"])
+    loaders, splits = get_dataloaders(config["batch_size"], config["seed"],
+                                      config.get("train_fraction", 1.0))
     model = build_model(config).to(device)
     n_params = count_parameters(model)
-    print(f"Run '{run_name}' on {device}: {n_params:,} parameters")
+    print(f"Run '{run_name}' on {device}: {n_params:,} parameters, "
+          f"{len(splits['train']['y']):,} training ECGs")
 
     # Loss: one sigmoid + binary cross-entropy per class (multi-label problem).
     # Optional pos_weight = (#negative / #positive) per class, computed on TRAIN labels,
@@ -174,6 +176,7 @@ def main():
     with open(os.path.join(run_dir, "train_info.json"), "w") as f:
         json.dump({"params": n_params, "train_time_s": round(train_time, 1),
                    "best_epoch": best_epoch, "epochs_run": len(history),
+                   "train_ecgs": len(splits["train"]["y"]),
                    "device": str(device)}, f, indent=2)
     print(f"Best epoch {best_epoch} (val macro AUROC {best_auroc:.4f}), "
           f"total training time {train_time:.0f}s")

@@ -48,9 +48,26 @@ def load_splits():
     return splits
 
 
-def get_dataloaders(batch_size=64, seed=SEED):
-    """Return {'train': ..., 'val': ..., 'test': ...} DataLoaders plus the raw splits."""
+def keep_train_fraction(train, fraction, seed=SEED):
+    """Keep a seeded random part of the TRAINING ECGs only (for the learning curve).
+
+    Validation and test stay complete, and the normalization statistics are not
+    recomputed, so the only thing that changes is how many ECGs the model learns from.
+    """
+    rng = np.random.default_rng(seed)
+    n_keep = int(fraction * len(train["y"]))
+    keep = np.sort(rng.choice(len(train["y"]), n_keep, replace=False))  # sorted: same order as before
+    return {key: values[keep] for key, values in train.items()}
+
+
+def get_dataloaders(batch_size=64, seed=SEED, train_fraction=1.0):
+    """Return {'train': ..., 'val': ..., 'test': ...} DataLoaders plus the raw splits.
+
+    train_fraction < 1.0 trains on part of folds 1-8 only (learning-curve experiments).
+    """
     splits = load_splits()
+    if train_fraction < 1.0:
+        splits["train"] = keep_train_fraction(splits["train"], train_fraction, seed)
     generator = torch.Generator().manual_seed(seed)  # makes the shuffling reproducible
     loaders = {
         "train": DataLoader(ECGDataset(splits["train"]["x"], splits["train"]["y"]),

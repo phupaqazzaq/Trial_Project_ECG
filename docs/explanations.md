@@ -318,3 +318,39 @@ The hybrid has the most fully correct ECGs even though the CNN has the higher AU
 
 **How to explain this to my professor**
 > Because one ECG can have several conditions, I report one 2×2 confusion matrix per class rather than one 5×5 matrix. Each uses the threshold tuned on validation and is computed once on the test fold. They show where the F1 scores come from: hypertrophy is the weak spot, with the CNN missing about 40 % of HYP cases. The hybrid gets all five answers right for the most ECGs (62 %), even though the CNN has the best AUROC. The clearest next step for F1 is more stable thresholds, because the HYP threshold changes a lot depending on which validation ECGs are used.
+
+---
+
+## Plan Step 1: Learning curve (is the training data enough?)
+
+**Built:** `train_fraction` option in `src/dataset.py` (`keep_train_fraction`) and `src/train.py`; configs `configs/lc_{cnn,transformer}_{10,25,50}.yaml`; `src/learning_curve.py`. **Outputs:** `figures/learning_curve.png`, `results/learning_curve.csv`, `results/lc_*/`.
+
+**What was done**
+- Trained the CNN and the Transformer on 10 %, 25 % and 50 % of the training ECGs (folds 1–8). The 100 % point is the original run. Everything else is unchanged: same settings, seed 42, early stopping, full validation fold.
+- The subset is a seeded random choice of training rows only. The class mix stays almost the same (HYP is 13.0 % of the 10 % subset vs 12.4 % of the full set). The normalization statistics are **not** recomputed, so the only thing that changes is how many ECGs the model learns from.
+- All runs used `--no-test`: only validation numbers, the test fold was not touched.
+- No run hit the 50-epoch limit (best epochs 9–18), so the small runs were not cut short.
+
+**Results (validation fold, one seed)**
+
+| Training ECGs | CNN macro AUROC | Transformer macro AUROC | Gap | CNN HYP | Transformer HYP |
+|---|---|---|---|---|---|
+| 1,708 (10 %) | 0.906 | 0.852 | 0.054 | 0.886 | 0.828 |
+| 4,271 (25 %) | 0.915 | 0.874 | 0.041 | 0.894 | 0.837 |
+| 8,542 (50 %) | 0.924 | 0.885 | 0.039 | 0.904 | 0.857 |
+| 17,084 (100 %) | 0.933 | 0.900 | 0.032 | 0.916 | 0.880 |
+
+- **Neither curve is flat.** Each time the data doubles, the CNN gains about +0.009 macro AUROC. The Transformer gains more: +0.015 from 50 % to 100 %.
+- **The gap shrinks as data grows** (0.054 → 0.032). This fits the usual explanation (inductive bias): the CNN reuses the same small filters at every position in time, so it assumes from the start that local wave shapes matter wherever they occur. The Transformer's patch embedding and attention start with far fewer such assumptions and have to learn them from data.
+- **HYP gains the most at the top end**, especially for the Transformer (+0.023 from 50 % to 100 %). The rarest class is the most data-starved.
+- The lowest validation loss also keeps falling with more data, for both models.
+
+**Decision (using the table in `docs/plan_next_steps.md`, section 3):** "Still rising at 100 %" means more data would help, for both models, and more for the Transformer. We cannot get more real PTB-XL ECGs, so the next move is Step 2: augmentation (scaling, noise, shifts, random crops), which is a way to fake more data.
+
+**Limits, said honestly**
+- One seed per point. Run-to-run noise is about 0.004 AUROC, so a single step (for example +0.008) is only about twice the noise. The trend over four points in the same direction is the evidence, not any one step.
+- "More data would help" is an extrapolation beyond 17,084 ECGs. The curve shows the direction, not how much a larger dataset would give.
+- Smaller subsets also mean fewer gradient steps per epoch. Early stopping stopped every run well before the limit, so this did not cut training short, but the comparison is "same recipe, less data", not "same number of updates".
+
+**How to explain this to my professor**
+> To test whether the models are short of data, I trained the CNN and the Transformer on 10, 25, 50 and 100 % of the training ECGs, keeping everything else the same and using only the validation fold. Both curves keep rising at 100 %, so more data would still help. The Transformer gains more per doubling and the gap to the CNN shrinks from 0.054 to 0.032. That supports the idea that the Transformer is more data-hungry because it has fewer built-in assumptions than the CNN, whose small filters are reused at every point in time. HYP, the rarest class, improves the most. Since we cannot get more real ECGs, the next step is data augmentation.
