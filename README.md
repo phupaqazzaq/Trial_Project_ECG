@@ -77,6 +77,7 @@ Run everything from the project root.
 | 9. Bonus: autoencoder anomaly detection | `python -m src.anomaly --config configs/autoencoder.yaml` | `results/autoencoder/`, `figures/anomaly_score_histogram.png`, `figures/anomaly_reconstruction_examples.png` |
 | 10. Presentation | open `notebooks/presentation.ipynb` | loads saved results, no training |
 | 11. Learning curve (plan Step 1) | `python -m src.train --config configs/lc_cnn_10.yaml --no-test` for each `configs/lc_*.yaml`, then `python -m src.learning_curve` | `results/lc_*/`, `results/learning_curve.csv`, `figures/learning_curve.png` |
+| 12. Overfitting fixes (plan Step 2) | `python -m src.train --config configs/aug_transformer.yaml --no-test` for each `configs/aug_*.yaml` and `configs/reg_*.yaml`, then `python -m src.compare_variants` | `results/aug_*/`, `results/reg_*/`, `results/step2_comparison.csv`, `figures/step2_val_loss.png` |
 
 Notes:
 - Each training run writes `results/<run>/`: `config.yaml`, `history.csv`, `best.pt` (not committed), `metrics.json`, and adds a row to `results/summary.csv`.
@@ -119,6 +120,8 @@ src/
   app.py          local test website (Gradio)
   anomaly.py      bonus: autoencoder trained on normal ECGs, anomaly scores, figures
   learning_curve.py  validation AUROC vs. number of training ECGs (train_fraction runs)
+  augment.py      training-only augmentation: amplitude scaling, noise, time shift
+  compare_variants.py  Step 2 runs vs. their baselines (validation only)
   utils.py        seeds, device, parameter count
 notebooks/      presentation.ipynb
 results/        metrics, tables, example reports

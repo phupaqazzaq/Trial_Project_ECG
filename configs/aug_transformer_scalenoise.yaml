@@ -1,0 +1,26 @@
+# Plan Step 2a ablation: Transformer with amplitude scaling + noise only (validation only).
+# Same as configs/aug_transformer.yaml with the other augmentations switched off.
+run_name: aug_transformer_scalenoise
+model: transformer
+model_args:
+  patch_size: 50    # 50 steps = 0.5 s -> 20 patches
+  d_model: 128
+  n_heads: 4
+  n_layers: 4
+  mlp_dim: 256
+  dropout: 0.1
+
+seed: 42
+batch_size: 64
+epochs: 50
+patience: 8
+lr: 0.0003
+weight_decay: 0.05
+use_pos_weight: false
+warmup_epochs: 5        # linear warmup, then cosine decay
+cosine_decay: true
+grad_clip: 1.0
+augment:            # see src/augment.py; applied to training batches only
+  scale: 0.1        # random amplitude factor 0.9-1.1 per ECG
+  noise_std: 0.05   # Gaussian noise, 5 % of the standardized signal's std
+  max_shift: 0      # 0 = switched off in this ablation

@@ -354,3 +354,53 @@ The hybrid has the most fully correct ECGs even though the CNN has the higher AU
 
 **How to explain this to my professor**
 > To test whether the models are short of data, I trained the CNN and the Transformer on 10, 25, 50 and 100 % of the training ECGs, keeping everything else the same and using only the validation fold. Both curves keep rising at 100 %, so more data would still help. The Transformer gains more per doubling and the gap to the CNN shrinks from 0.054 to 0.032. That supports the idea that the Transformer is more data-hungry because it has fewer built-in assumptions than the CNN, whose small filters are reused at every point in time. HYP, the rarest class, improves the most. Since we cannot get more real ECGs, the next step is data augmentation.
+
+---
+
+## Plan Step 2: Reduce overfitting (augmentation and Transformer regularization)
+
+**Built:** `src/augment.py` (`augment_batch`), an optional `augment` section in the config read by `src/train.py` (training batches only), `src/compare_variants.py`, configs `configs/aug_{cnn,transformer,hybrid}.yaml`, `configs/aug_transformer_{shift,scalenoise}.yaml`, `configs/reg_transformer_{dropout02,wd01,2layers}.yaml`. **Outputs:** `figures/step2_val_loss.png`, `results/step2_comparison.csv`, `results/aug_*/`, `results/reg_*/`.
+
+**What was done**
+- **Augmentation (2a)**, applied to each training batch on the GPU and never to validation or test:
+  - amplitude scaling: each ECG multiplied by a random factor between 0.9 and 1.1 (one factor for all 12 leads, so the ratio between leads stays real);
+  - noise: Gaussian noise with std 0.05 (5 % of the standardized signal);
+  - time shift: each ECG rolled in time by up to ±0.5 s (circular: the part pushed off one end comes back at the other).
+- Tried on all three models. For the Transformer, also each part alone (time shift only; scaling + noise only) to find out which part does the work.
+- **Transformer regularization (2b)**, one change each: dropout 0.1 → 0.2; weight decay 0.05 → 0.1; 2 encoder layers instead of 4.
+- 11 training runs, all with `--no-test`. Each run is compared with the original model trained with the same settings and seed 42.
+- Random 2.5 s crops (2c in the plan) were **not** done yet: they need changes to the models (shorter inputs, fewer positional embeddings) and averaging over crops at evaluation.
+
+**Results (validation fold, one seed)**
+
+| Run | Val macro AUROC | Change | Val HYP AUROC | Best epoch / run | Val loss rise after its minimum |
+|---|---|---|---|---|---|
+| CNN (baseline) | 0.9327 | | 0.916 | 12 / 20 | 0.023 |
+| CNN + augmentation | 0.9332 | +0.001 | 0.917 | 11 / 19 | 0.021 |
+| Transformer (baseline) | 0.9003 | | 0.880 | 11 / 19 | 0.049 |
+| Transformer + augmentation | **0.9173** | **+0.017** | 0.894 | 40 / 48 | **0.004** |
+| Transformer + time shift only | **0.9196** | **+0.019** | 0.897 | 44 / 50 | 0.006 |
+| Transformer + scaling and noise only | 0.8994 | −0.001 | 0.885 | 12 / 20 | 0.065 |
+| Transformer, dropout 0.2 | 0.8992 | −0.001 | 0.875 | 11 / 19 | 0.031 |
+| Transformer, weight decay 0.1 | 0.9005 | +0.000 | 0.881 | 11 / 19 | 0.045 |
+| Transformer, 2 layers (345,605 parameters) | 0.8967 | −0.004 | 0.870 | 11 / 19 | 0.039 |
+| Hybrid (baseline) | 0.9277 | | 0.909 | 12 / 20 | 0.056 |
+| Hybrid + augmentation | 0.9263 | −0.001 | 0.909 | 12 / 20 | 0.013 |
+
+("Val loss rise" = validation loss at the last epoch minus its lowest value. Larger = more overfitting.)
+
+**What it means**
+- **The time shift is what helps the Transformer**, and it helps a lot: +0.019 macro AUROC, about 5 times the run-to-run noise, with every class better (MI 0.882 → 0.908, CD 0.889 → 0.919). Its validation loss no longer climbs; it keeps improving for 44 epochs instead of 11. The gap to the CNN shrinks from 0.032 to 0.013.
+- **Why the shift works:** without it, every training ECG is cut into the same 20 patches every epoch, so each heartbeat always lands at the same place inside the same patch, and the model can memorize those fixed positions. Shifting moves the beats to a different patch and a different offset each epoch, so the patch embedding has to recognize a beat wherever it falls. That is the "same pattern, any position" property a CNN has built in, and it targets exactly the weakness found in Milestone 4 (a patch boundary can cut a heartbeat in half).
+- **Scaling and noise do nothing** for the Transformer, and augmentation does nothing for the CNN's AUROC. The CNN's convolutions already treat every position the same, so shifting adds little.
+- **Hybrid:** AUROC is unchanged, but its validation loss rises much less (0.056 → 0.013). So the model is less over-confident, but it ranks ECGs no better, and AUROC only measures ranking.
+- **The usual regularization knobs do not help the Transformer** (all within ±0.004, i.e. noise). Together with the learning curve from Step 1, this says the Transformer's problem is not too many parameters but too little variety in the data, which augmentation supplies.
+
+**Limits, said honestly**
+- One seed per run; differences under about 0.005 are noise. Only the Transformer's time-shift gain is clearly larger.
+- The time-shift run used all 50 epochs (best epoch 44), so it might gain a little more with a longer schedule. It also trains about 2.7× longer (136 s vs 50 s).
+- Scaling and noise were tried at one strength each. "No effect" means no effect at these settings, not that they can never help.
+- All numbers are on validation. The test fold has not been used for any of this; that happens once, in Step 5.
+
+**How to explain this to my professor**
+> Every training curve showed overfitting, so I tried two kinds of fixes, one change at a time and judged only on the validation fold: data augmentation for all three models, and classic regularization for the Transformer. Only one thing mattered: randomly shifting each training ECG in time by up to half a second raised the Transformer's validation macro AUROC from 0.900 to 0.920, and its validation loss stopped rising. Scaling, noise, more dropout, more weight decay and fewer layers changed nothing beyond noise, and augmentation did not change the CNN or hybrid. My explanation is that the patch Transformer was memorizing where heartbeats fall inside its fixed half-second patches; shifting forces it to recognize a beat at any position, which a CNN does automatically. That fits Step 1: the Transformer needs more varied data, not a smaller model.

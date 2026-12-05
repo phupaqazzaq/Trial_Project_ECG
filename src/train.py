@@ -20,6 +20,7 @@ import torch.nn as nn
 import yaml
 
 from src.data import FIG_DIR, RESULTS_DIR
+from src.augment import augment_batch
 from src.dataset import get_dataloaders
 from src.evaluate import auroc_scores, evaluate_run, predict
 from src.models import build_model
@@ -40,12 +41,18 @@ def lr_factor(epoch, warmup_epochs, total_epochs, cosine_decay):
     return 0.5 * (1 + math.cos(math.pi * progress))
 
 
-def train_one_epoch(model, loader, criterion, optimizer, scaler, device, use_amp, grad_clip):
-    """One pass over the training data. Returns the average training loss."""
+def train_one_epoch(model, loader, criterion, optimizer, scaler, device, use_amp, grad_clip,
+                    augment=None):
+    """One pass over the training data. Returns the average training loss.
+
+    augment: the config's `augment` settings (plan Step 2), or None for no augmentation.
+    """
     model.train()
     total_loss = 0.0
     for x, y in loader:
         x, y = x.to(device), y.to(device)
+        if augment:
+            x = augment_batch(x, augment)  # training batches only, never validation/test
         optimizer.zero_grad()
         # autocast = mixed precision: faster on CUDA GPUs, switched off elsewhere
         with torch.autocast(device_type=device.type, enabled=use_amp):
@@ -146,7 +153,8 @@ def main():
         epoch_start = time.time()
         lr_now = optimizer.param_groups[0]["lr"]
         train_loss = train_one_epoch(model, loaders["train"], criterion, optimizer, scaler,
-                                     device, use_amp, config.get("grad_clip", 0))
+                                     device, use_amp, config.get("grad_clip", 0),
+                                     config.get("augment"))
         val_loss = validation_loss(model, loaders["val"], criterion, device)
         val_probs, val_labels = predict(model, loaders["val"], device)
         val_auroc, _ = auroc_scores(val_labels, val_probs)
