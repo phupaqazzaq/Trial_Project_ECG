@@ -175,15 +175,27 @@ Both curves are still rising at 100 %, so more data would help. The Transformer 
 
 The **time shift** is what helps the Transformer: without it, each heartbeat always lands at the same place in the same 0.5 s patch, so the model can memorize positions; shifting forces it to recognize a beat at any position (what a CNN does automatically). Its validation loss stops rising and the gap to the CNN shrinks from 0.032 to 0.013. Classic regularization does not help, which together with the learning curve says the Transformer needs more varied data, not a smaller model. Random 2.5 s crops were not tried yet (they need model changes).
 
+**Plan Step 3, thresholds that put misses first (done, validation fold only, no retraining).** The F1 rule treats a missed disease and a false alarm as equally bad. Two recall-first rules were added: **F2** (recall counts twice as much) and **recall ≥ 0.90** (the highest threshold that still finds 90 % of the positives). Thresholds can also be the **bootstrap median** (median best threshold over 200 resamples of fold 9). Sensitivity (= recall) and specificity (= TN / (TN + FP)) are now reported. To compare fairly without the test fold, fold 9 was split in two by patient: tune on one half, score on the other, and swap. Disease classes only (MI + STTC + CD + HYP, 1,831 positive labels):
+
+| Model | Rule | Misses | False alarms | Mean sensitivity | Mean specificity |
+|---|---|---|---|---|---|
+| CNN | F1 | 396 | 628 | 0.770 | 0.906 |
+| CNN | F2 | 225 | 1,061 | 0.865 | 0.841 |
+| CNN | recall ≥ 0.90 | 181 | 1,275 | 0.898 | 0.811 |
+| Hybrid | recall ≥ 0.90 | 186 | 1,513 | 0.897 | 0.776 |
+| Transformer + time shift | recall ≥ 0.90 | 193 | 1,584 | 0.890 | 0.764 |
+| Transformer (original) | recall ≥ 0.90 | 198 | 2,085 | 0.885 | 0.689 |
+
+For the CNN, the recall rule cuts misses by 54 % at about 3 extra false alarms per extra case found. At the same sensitivity the CNN still has the best specificity, so the model ranking does not change. The recall rule gives the most stable thresholds; the bootstrap median helps the F1 rule only a little. HYP cannot reach 0.90 sensitivity within the threshold grid (stops at 0.88 for the CNN). Which rule to use in the final test run is decided in Step 5.
+
 **Next steps (planned, not done yet):**
-- Step 3: thresholds that put misses first (F2 score or a recall target), more stable thresholds (bootstrap median), and report sensitivity and specificity.
 - Step 4: 3–5 seeds per model, report mean ± std, ensemble.
 - Step 5: run the test fold once at the end with the frozen setup.
 
 ### 3.11 Limitations (say these openly)
 
 - One seed per model; differences under about 0.005 AUROC are not meaningful.
-- Thresholds are tuned for F1, not for avoiding missed diseases.
+- The test-fold numbers still use F1-tuned thresholds; recall-first rules have only been compared on validation (Step 3).
 - All models overfit after about 10 epochs; early stopping keeps the best checkpoint. A random time shift fixes this for the Transformer (validation only so far).
 - Attention maps are a sanity check, not proof of clinical reasoning.
 - Only 5 broad classes, 100 Hz data and one dataset; no external validation. Probabilities are not calibrated.
@@ -198,6 +210,7 @@ The **time shift** is what helps the Transformer: without it, each heartbeat alw
 - **AUROC:** probability that a random positive ECG gets a higher score than a random negative one. 0.5 = random, 1.0 = perfect. **Macro** = average over the 5 classes.
 - **F1:** balance of precision and recall at a chosen threshold.
 - **Precision:** of the ECGs predicted positive, how many really are. **Recall (sensitivity):** of the ECGs that really are positive, how many were caught.
+- **Specificity:** of the ECGs that do NOT have the class, how many were correctly left unflagged (TN / (TN + FP)).
 - **FN (missed case) / FP (false alarm).**
 - **Data leakage:** information from the test set getting into training, which makes results look better than they are.
 - **Inductive bias:** built-in assumptions of a model (a CNN assumes local patterns matter wherever they occur).
@@ -222,6 +235,7 @@ The **time shift** is what helps the Transformer: without it, each heartbeat alw
 11. **Does the LLM diagnose?** No. It only rephrases the classifier's output; code checks block invented numbers or medical claims; template fallback if it fails.
 12. **Why a local LLM?** Free, no API key, patient data stays on the machine, reproducible output.
 13. **Is the training data enough?** The learning curve says no: both models still improve at 100 % of the data.
-14. **What would you do next?** Augmentation is partly done (a random time shift lifts the Transformer from 0.900 to 0.920 on validation). Next: possibly random crops, recall-first thresholds, several seeds with mean ± std, then one final test run.
-15. **What are the limitations?** One seed, F1-tuned thresholds, overfitting, attention is not proof, single dataset, not a medical device.
+14. **What would you do next?** Augmentation is partly done (a random time shift lifts the Transformer from 0.900 to 0.920 on validation). Recall-first thresholds are compared on validation (the CNN's misses drop from 396 to 181). Next: possibly random crops, several seeds with mean ± std, then one final test run.
+15. **What are the limitations?** One seed, test numbers still with F1-tuned thresholds, overfitting, attention is not proof, single dataset, not a medical device.
 16. **Did you try to reduce overfitting?** Yes, on validation only: scaling, noise, time shift, more dropout, more weight decay, fewer layers. Only the time shift mattered, and only for the Transformer, because it stops the model from memorizing where beats fall inside its fixed patches.
+17. **How do you choose the threshold, and what does it cost?** On validation only. F1 treats misses and false alarms the same; for screening a recall-first rule (F2, or find ≥ 90 % of positives) is better. For the CNN it cuts missed diseases from 396 to 181 on validation, at about 3 extra false alarms per extra case found. Sensitivity and specificity are reported per class.

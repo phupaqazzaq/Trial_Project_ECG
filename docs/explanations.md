@@ -404,3 +404,62 @@ The hybrid has the most fully correct ECGs even though the CNN has the higher AU
 
 **How to explain this to my professor**
 > Every training curve showed overfitting, so I tried two kinds of fixes, one change at a time and judged only on the validation fold: data augmentation for all three models, and classic regularization for the Transformer. Only one thing mattered: randomly shifting each training ECG in time by up to half a second raised the Transformer's validation macro AUROC from 0.900 to 0.920, and its validation loss stopped rising. Scaling, noise, more dropout, more weight decay and fewer layers changed nothing beyond noise, and augmentation did not change the CNN or hybrid. My explanation is that the patch Transformer was memorizing where heartbeats fall inside its fixed half-second patches; shifting forces it to recognize a beat at any position, which a CNN does automatically. That fits Step 1: the Transformer needs more varied data, not a smaller model.
+
+---
+
+## Plan Step 3: Thresholds that put misses first
+
+**Built:** threshold rules in `src/evaluate.py` (`best_threshold`, `tune_thresholds` with `rule` = `f1` / `f2` / `recall_target` and an optional bootstrap median; config keys `threshold_rule`, `recall_target`, `threshold_bootstrap`, default = the original F1 rule), specificity added to `classification_metrics`, and `src/threshold_rules.py` for the comparison. **Outputs:** `results/step3_threshold_rules.csv` (every model × rule × method × class), `results/step3_summary.csv`, `results/step3_thresholds.json` (candidate thresholds for Step 5), `figures/step3_threshold_rules.png`. No training and no test fold: it reads the saved validation probabilities.
+
+**What was done**
+- **Three rules** for choosing each class's threshold, always on validation:
+  - **F1** (the original): precision and recall count the same.
+  - **F2**: recall counts twice as much as precision, so a miss costs more than a false alarm.
+  - **recall ≥ 0.90**: the highest threshold that still finds at least 90 % of the positives (the highest one gives the fewest false alarms while meeting the target).
+- **Bootstrap median:** instead of one argmax on fold 9, resample fold 9 200 times, pick the best threshold in each resample, and keep the median.
+- **Sensitivity and specificity** per class. Sensitivity = recall = share of sick ECGs found. Specificity = TN / (TN + FP) = share of ECGs without that disease that are correctly left alone.
+- **A fair comparison without the test fold:** the same validation ECGs cannot both choose a threshold and judge it, or the numbers look too good. So fold 9 was split into two halves **by patient** (1,074 / 1,072 ECGs). Thresholds were tuned on half A and scored on half B, then the other way round, and the scored halves were pooled. The difference between the half-A and half-B thresholds measures how stable a rule is.
+- Checked first: the new code gives exactly the same F1 thresholds as before for every run, so earlier results are unchanged.
+
+**Results (validation fold, four disease classes MI + STTC + CD + HYP added up = 1,831 positive labels, bootstrap-median thresholds)**
+
+| Model | Rule | Misses (FN) | False alarms (FP) | Mean sensitivity | Mean specificity |
+|---|---|---|---|---|---|
+| CNN | F1 | 396 | 628 | 0.770 | 0.906 |
+| CNN | F2 | 225 | 1,061 | 0.865 | 0.841 |
+| CNN | recall ≥ 0.90 | **181** | 1,275 | **0.898** | 0.811 |
+| Hybrid | F1 | 478 | 508 | 0.719 | 0.924 |
+| Hybrid | F2 | 216 | 1,236 | 0.874 | 0.816 |
+| Hybrid | recall ≥ 0.90 | 186 | 1,513 | 0.897 | 0.776 |
+| Transformer + time shift | F1 | 483 | 598 | 0.719 | 0.910 |
+| Transformer + time shift | F2 | 211 | 1,506 | 0.879 | 0.776 |
+| Transformer + time shift | recall ≥ 0.90 | 193 | 1,584 | 0.890 | 0.764 |
+| Transformer (original) | F1 | 499 | 693 | 0.710 | 0.896 |
+| Transformer (original) | F2 | 269 | 1,458 | 0.841 | 0.782 |
+| Transformer (original) | recall ≥ 0.90 | 198 | 2,085 | 0.885 | 0.689 |
+
+CNN per class, recall ≥ 0.90 rule: MI sensitivity 0.90 / specificity 0.79; STTC 0.91 / 0.84; CD 0.91 / 0.78; HYP 0.88 / 0.83 (`figures/step3_threshold_rules.png`).
+
+Threshold stability (mean gap between the half-A and half-B thresholds, disease classes):
+
+| Model | F1 argmax | F1 bootstrap median | recall ≥ 0.90 (either) |
+|---|---|---|---|
+| CNN | 0.050 | 0.060 | 0.028 |
+| Transformer | 0.118 | 0.105 | 0.013–0.014 |
+| Hybrid | 0.093 | 0.070 | 0.018–0.020 |
+| Transformer + time shift | 0.100 | 0.053 | 0.020–0.023 |
+
+**What it means**
+- **The trade-off is large and has a price.** For the CNN, switching from F1 to recall ≥ 0.90 cuts missed diseases from 396 to 181 (−54 %) and costs 647 extra false alarms: about **3 false alarms per extra disease found**. F2 sits in between (225 misses, 1,061 false alarms).
+- **The ranking of the models does not change.** At the same sensitivity (about 0.90), the CNN has the best specificity (0.811), then the hybrid (0.776), the shifted Transformer (0.764) and the original Transformer (0.689). This is AUROC said in clinical words: a better ranking means fewer false alarms for the same number of cases found.
+- **The recall-target rule is the most stable** (gaps 0.013–0.028). It depends on counting positives in order, while F1 picks the top of a flat curve where tiny changes in the data move the peak.
+- **The bootstrap median helps the F1 rule a little** for three of the four models (biggest for the shifted Transformer, 0.100 → 0.053) but not for the CNN (0.050 → 0.060). It barely changes the misses and false alarms. It is a cheap safety step, not a big improvement.
+
+**Limits, said honestly**
+- **HYP does not reach 0.90.** Its threshold hits the lowest value in the grid (0.05), so the CNN's HYP sensitivity stops at 0.88 and the shifted Transformer's at 0.86. Reaching 0.90 would need thresholds below 0.05, which means flagging even more healthy ECGs.
+- **NORM is a special case.** The rules were applied to all five classes, but for NORM a "miss" means a healthy ECG not called normal, which is a false alarm in clinical terms. The miss/false-alarm totals therefore count only the four disease classes. For the final setup, NORM could keep the F1 rule. This is a decision for Step 5.
+- **One split of fold 9 and one seed.** The stability numbers come from a single A/B split, so read them as a direction, not exact values.
+- Specificity counts only ECGs without that label. Many of those have another disease, so it is not "healthy people correctly cleared".
+
+**How to explain this to my professor**
+> My thresholds were tuned to maximize F1, which treats a missed disease and a false alarm as equally bad. For screening a miss is worse, so I added two recall-first rules, F2 and "the highest threshold that still finds 90 % of cases", and reported sensitivity and specificity, which is what doctors use. To compare the rules fairly without touching the test fold, I split the validation fold in two by patient, tuned on one half and scored on the other. For the CNN, the recall rule cuts missed diseases from 396 to 181, at about three extra false alarms per extra case found, and the CNN stays the best model: at 90 % sensitivity it has the highest specificity. The recall rule also gives the most stable thresholds; averaging thresholds over bootstrap resamples helped only a little.

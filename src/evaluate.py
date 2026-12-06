@@ -17,7 +17,7 @@ from sklearn.metrics import f1_score, precision_score, recall_score, roc_auc_sco
 from src.data import CLASSES, RESULTS_DIR
 from src.dataset import get_dataloaders
 from src.models import build_model
-from src.utils import get_device
+from src.utils import SEED, get_device
 
 SUMMARY_FILE = os.path.join(RESULTS_DIR, "summary.csv")
 
@@ -40,25 +40,86 @@ def auroc_scores(labels, probs):
     return float(per_class.mean()), {c: float(v) for c, v in zip(CLASSES, per_class)}
 
 
-def tune_thresholds(val_labels, val_probs):
-    """For each class, find the probability cut-off that gives the best F1 on VALIDATION."""
-    grid = np.arange(0.05, 0.96, 0.01)
+THRESHOLD_GRID = np.arange(0.05, 0.96, 0.01)  # candidate cut-offs 0.05, 0.06, ..., 0.95
+
+
+def counts_per_threshold(y, p, grid=THRESHOLD_GRID):
+    """TP, FP, FN, TN of ONE class for every threshold in the grid at once.
+
+    y: (N,) true 0/1 labels, p: (N,) predicted probabilities.
+    Each output has one value per threshold.
+    """
+    pred = p[:, None] >= grid[None, :]  # (N, thresholds): predicted positive?
+    pos = y[:, None].astype(bool)       # (N, 1): really positive?
+    tp = (pred & pos).sum(axis=0)
+    fp = (pred & ~pos).sum(axis=0)
+    fn = (~pred & pos).sum(axis=0)
+    tn = (~pred & ~pos).sum(axis=0)
+    return tp, fp, fn, tn
+
+
+def best_threshold(y, p, rule="f1", recall_target=0.90):
+    """Pick one class's threshold by a rule.
+
+    f1:            best F1 (precision and recall count the same) -> the original choice.
+    f2:            best F2 (recall counts twice as much as precision) -> fewer misses.
+    recall_target: the HIGHEST threshold that still finds >= recall_target of the positives.
+                   Recall only falls as the threshold rises, so the highest such threshold
+                   reaches the target with the fewest false alarms.
+    """
+    tp, fp, fn, tn = counts_per_threshold(y, p)
+    if rule in ("f1", "f2"):
+        b2 = 1 if rule == "f1" else 4  # beta squared: beta = 1 for F1, beta = 2 for F2
+        # F-beta = (1 + b2) TP / ((1 + b2) TP + b2 FN + FP); 0 when there is nothing to count
+        denom = (1 + b2) * tp + b2 * fn + fp
+        score = np.where(denom > 0, (1 + b2) * tp / np.maximum(denom, 1), 0.0)
+        return float(THRESHOLD_GRID[int(np.argmax(score))])
+    if rule == "recall_target":
+        recall = tp / np.maximum(tp + fn, 1)
+        ok = np.flatnonzero(recall >= recall_target)
+        # if even the lowest threshold misses the target, use the lowest threshold
+        return float(THRESHOLD_GRID[ok.max()]) if len(ok) else float(THRESHOLD_GRID[0])
+    raise ValueError(f"unknown threshold rule: {rule}")
+
+
+def tune_thresholds(val_labels, val_probs, rule="f1", recall_target=0.90, n_boot=0, seed=SEED):
+    """For each class, choose the probability cut-off on VALIDATION with the given rule.
+
+    n_boot = 0:  one choice on the whole validation set (the original method).
+    n_boot > 0:  bootstrap median. Resample the validation ECGs with replacement n_boot
+                 times, pick the best threshold in each resample, and keep the median.
+                 One argmax can jump around because of a few ECGs near the cut-off;
+                 the median over many resamples is more stable.
+    """
+    rng = np.random.default_rng(seed)
     thresholds = {}
     for i, name in enumerate(CLASSES):
-        f1s = [f1_score(val_labels[:, i], val_probs[:, i] >= t, zero_division=0) for t in grid]
-        thresholds[name] = float(grid[int(np.argmax(f1s))])
+        y, p = val_labels[:, i], val_probs[:, i]
+        if n_boot == 0:
+            thresholds[name] = best_threshold(y, p, rule, recall_target)
+        else:
+            picks = []
+            for _ in range(n_boot):
+                idx = rng.integers(0, len(y), len(y))  # same size, drawn with replacement
+                picks.append(best_threshold(y[idx], p[idx], rule, recall_target))
+            thresholds[name] = float(np.median(picks))
     return thresholds
 
 
 def classification_metrics(labels, probs, thresholds):
-    """Per-class F1 / precision / recall after applying the tuned thresholds."""
+    """Per-class F1 / precision / recall (= sensitivity) / specificity after thresholding."""
     out = {}
     for i, name in enumerate(CLASSES):
+        y = labels[:, i].astype(bool)
         pred = probs[:, i] >= thresholds[name]
+        tn = int((~pred & ~y).sum())
+        fp = int((pred & ~y).sum())
         out[name] = {
-            "f1": float(f1_score(labels[:, i], pred, zero_division=0)),
-            "precision": float(precision_score(labels[:, i], pred, zero_division=0)),
-            "recall": float(recall_score(labels[:, i], pred, zero_division=0)),
+            "f1": float(f1_score(y, pred, zero_division=0)),
+            "precision": float(precision_score(y, pred, zero_division=0)),
+            "recall": float(recall_score(y, pred, zero_division=0)),  # = sensitivity
+            # specificity = share of ECGs WITHOUT the class that are correctly left unflagged
+            "specificity": tn / max(tn + fp, 1),
         }
     return out
 
@@ -93,7 +154,11 @@ def evaluate_run(run_name, use_test=True):
     # 1) Validation: AUROC and threshold tuning.
     val_probs, val_labels = predict(model, loaders["val"], device)
     val_macro, val_per_class = auroc_scores(val_labels, val_probs)
-    thresholds = tune_thresholds(val_labels, val_probs)
+    # Threshold rule from the config; runs without these keys keep the original F1 rule.
+    rule = config.get("threshold_rule", "f1")
+    thresholds = tune_thresholds(val_labels, val_probs, rule=rule,
+                                 recall_target=config.get("recall_target", 0.90),
+                                 n_boot=config.get("threshold_bootstrap", 0))
     np.save(os.path.join(run_dir, "val_probs.npy"), val_probs)
 
     metrics = {
@@ -102,6 +167,7 @@ def evaluate_run(run_name, use_test=True):
         **train_info,
         "val_macro_auroc": val_macro,
         "val_auroc_per_class": val_per_class,
+        "threshold_rule": rule,
         "thresholds": thresholds,
     }
     row = {"run": run_name, "model": config["model"], "params": train_info["params"],
@@ -128,7 +194,8 @@ def evaluate_run(run_name, use_test=True):
         for name in CLASSES:
             m = per_class[name]
             print(f"  {name:5s} AUROC {test_per_class[name]:.4f}  F1 {m['f1']:.3f}  "
-                  f"precision {m['precision']:.3f}  recall {m['recall']:.3f}  (threshold {thresholds[name]:.2f})")
+                  f"precision {m['precision']:.3f}  sensitivity {m['recall']:.3f}  "
+                  f"specificity {m['specificity']:.3f}  (threshold {thresholds[name]:.2f})")
 
     with open(os.path.join(run_dir, "metrics.json"), "w") as f:
         json.dump(metrics, f, indent=2)
