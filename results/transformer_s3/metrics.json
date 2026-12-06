@@ -1,0 +1,26 @@
+{
+  "run": "transformer_s3",
+  "model": "transformer",
+  "params": 610565,
+  "train_time_s": 45.3,
+  "best_epoch": 11,
+  "epochs_run": 19,
+  "train_ecgs": 17084,
+  "device": "cuda",
+  "val_macro_auroc": 0.8949519897825379,
+  "val_auroc_per_class": {
+    "NORM": 0.9250803363797417,
+    "MI": 0.8770444167704441,
+    "STTC": 0.9164348990523279,
+    "CD": 0.8918757532930761,
+    "HYP": 0.8643245434170999
+  },
+  "threshold_rule": "f1",
+  "thresholds": {
+    "NORM": 0.32000000000000006,
+    "MI": 0.28,
+    "STTC": 0.37000000000000005,
+    "CD": 0.42000000000000004,
+    "HYP": 0.22000000000000003
+  }
+}

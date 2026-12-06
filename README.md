@@ -79,6 +79,7 @@ Run everything from the project root.
 | 11. Learning curve (plan Step 1) | `python -m src.train --config configs/lc_cnn_10.yaml --no-test` for each `configs/lc_*.yaml`, then `python -m src.learning_curve` | `results/lc_*/`, `results/learning_curve.csv`, `figures/learning_curve.png` |
 | 12. Overfitting fixes (plan Step 2) | `python -m src.train --config configs/aug_transformer.yaml --no-test` for each `configs/aug_*.yaml` and `configs/reg_*.yaml`, then `python -m src.compare_variants` | `results/aug_*/`, `results/reg_*/`, `results/step2_comparison.csv`, `figures/step2_val_loss.png` |
 | 13. Recall-first thresholds (plan Step 3) | `python -m src.threshold_rules` (reads saved `val_probs.npy`, no training) | `results/step3_threshold_rules.csv`, `results/step3_summary.csv`, `results/step3_thresholds.json`, `figures/step3_threshold_rules.png` |
+| 14. Several seeds (plan Step 4) | `python -m src.train --config configs/seeds/cnn_s1.yaml --no-test` for each `configs/seeds/*.yaml`, then `python -m src.seeds` | `results/<model>_s<seed>/`, `results/step4_seed_runs.csv`, `results/step4_seed_summary.csv`, `figures/step4_seeds.png` |
 
 Notes:
 - Each training run writes `results/<run>/`: `config.yaml`, `history.csv`, `best.pt` (not committed), `metrics.json`, and adds a row to `results/summary.csv`.
@@ -124,6 +125,7 @@ src/
   augment.py      training-only augmentation: amplitude scaling, noise, time shift
   compare_variants.py  Step 2 runs vs. their baselines (validation only)
   threshold_rules.py  Step 3: F1 / F2 / recall-target thresholds, sensitivity and specificity (validation only)
+  seeds.py        Step 4: mean ± std over 5 seeds and seed ensembles (validation only)
   utils.py        seeds, device, parameter count
 notebooks/      presentation.ipynb
 results/        metrics, tables, example reports

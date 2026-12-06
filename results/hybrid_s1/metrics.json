@@ -1,0 +1,26 @@
+{
+  "run": "hybrid_s1",
+  "model": "hybrid",
+  "params": 622117,
+  "train_time_s": 88.8,
+  "best_epoch": 9,
+  "epochs_run": 17,
+  "train_ecgs": 17084,
+  "device": "cuda",
+  "val_macro_auroc": 0.9261767411306495,
+  "val_auroc_per_class": {
+    "NORM": 0.9461387984051415,
+    "MI": 0.9187652783543193,
+    "STTC": 0.9364020301906582,
+    "CD": 0.9251619771304811,
+    "HYP": 0.904415621572648
+  },
+  "threshold_rule": "f1",
+  "thresholds": {
+    "NORM": 0.29000000000000004,
+    "MI": 0.37000000000000005,
+    "STTC": 0.4800000000000001,
+    "CD": 0.49000000000000005,
+    "HYP": 0.34
+  }
+}

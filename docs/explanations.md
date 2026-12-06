@@ -463,3 +463,42 @@ Threshold stability (mean gap between the half-A and half-B thresholds, disease 
 
 **How to explain this to my professor**
 > My thresholds were tuned to maximize F1, which treats a missed disease and a false alarm as equally bad. For screening a miss is worse, so I added two recall-first rules, F2 and "the highest threshold that still finds 90 % of cases", and reported sensitivity and specificity, which is what doctors use. To compare the rules fairly without touching the test fold, I split the validation fold in two by patient, tuned on one half and scored on the other. For the CNN, the recall rule cuts missed diseases from 396 to 181, at about three extra false alarms per extra case found, and the CNN stays the best model: at 90 % sensitivity it has the highest specificity. The recall rule also gives the most stable thresholds; averaging thresholds over bootstrap resamples helped only a little.
+
+---
+
+## Plan Step 4: Several seeds
+
+**Built:** 16 seed configs in `configs/seeds/` (copies of the original configs with only `seed` and `run_name` changed) and `src/seeds.py`, which reads the saved results. **Outputs:** `figures/step4_seeds.png`, `results/step4_seed_runs.csv` (one row per run), `results/step4_seed_summary.csv`, `results/step4_training_log.txt`, `results/<model>_s<seed>/`. All runs used `--no-test`; the test fold was not touched.
+
+**What was done**
+- Each model was trained **5 times with seeds 42, 1, 2, 3, 4**. Nothing else changed. The seed decides the random starting weights, the order of the batches, dropout and the augmentation. Different results between seeds are pure luck, so their spread shows how big a difference must be before it means something.
+- Four models: the 1D-CNN, the original Transformer, the Transformer with the time shift from Step 2, and the hybrid.
+- Reported: mean ± standard deviation over the 5 seeds, the lowest and highest run, and a **seed ensemble**: average the 5 runs' predicted probabilities for each ECG, then compute AUROC on that average.
+
+**Results (validation fold, 5 seeds each)**
+
+| Model | Mean val macro AUROC | Std | Lowest – highest run | 5-seed ensemble |
+|---|---|---|---|---|
+| 1D-CNN | **0.9316** | 0.0010 | 0.9306 – 0.9328 | **0.9369** |
+| Hybrid CNN + Transformer | 0.9262 | 0.0012 | 0.9244 – 0.9277 | 0.9345 |
+| Transformer + time shift | 0.9168 | 0.0028 | 0.9125 – 0.9196 | 0.9239 |
+| Transformer (original) | 0.8977 | 0.0020 | 0.8950 – 0.9003 | 0.9115 |
+| CNN + hybrid ensemble (10 runs) | | | | 0.9374 |
+
+Per class, mean over seeds (`figures/step4_seeds.png`): the CNN is highest or equal in every class. The biggest gaps are in MI (CNN 0.931, hybrid 0.920, Transformer + shift 0.903) and HYP (0.911, 0.906, 0.895).
+
+**What it means**
+- **Seed noise is small: a standard deviation of 0.001–0.003.** The earlier rule "differences under about 0.005 are noise" was a careful guess. Now it is measured.
+- **The CNN really is better than the hybrid.** The gap is 0.0054, and every CNN run (lowest 0.9306) beats every hybrid run (highest 0.9277). With one seed the earlier notes called this "within noise". With 5 seeds it is a real, small difference.
+- **The time-shift gain from Step 2 is confirmed.** It is +0.019 on average, and all 5 shifted runs beat all 5 original runs. The Transformer + shift is still 0.015 behind the CNN.
+- **Ensembles help every model.** Averaging 5 seeds adds +0.005 (CNN) to +0.014 (original Transformer). The Transformer gains most because its single runs make more varied mistakes, and averaging cancels part of them. Adding the hybrid to the CNN ensemble adds almost nothing (0.9374 vs 0.9369).
+- **The ranking never changes:** CNN > hybrid > Transformer + shift > Transformer, for single runs, means and ensembles.
+
+**Limits, said honestly**
+- **Validation only:** the test-fold numbers in the final table are still single runs with seed 42. That gets fixed in Step 5.
+- **The Transformer + shift may not have finished learning:** 2 of its 5 runs used all 50 epochs (best epochs 44 and 45). It might gain a little with a longer schedule.
+- **An ensemble costs 5× the training and 5× the prediction time.** Its gain also has to be weighed against "one simple model".
+- **The seeds change luck, not the data split:** all runs use the same official folds. Variation from a different patient sample is not measured.
+
+**How to explain this to my professor**
+> With one training run per model I could not tell whether small differences were real or luck, so I trained every model five times with different random seeds and reported mean ± standard deviation. The seed-to-seed spread is small (about 0.001–0.003 AUROC), so the ranking is solid: CNN 0.932, hybrid 0.926, Transformer with time shift 0.917, original Transformer 0.898. The CNN beats the hybrid in every single run, so that difference is real, though small. Averaging the five runs' predictions (an ensemble) helps every model, most of all the Transformer, but costs five times the compute.

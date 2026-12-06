@@ -1,0 +1,63 @@
+=== configs/seeds/aug_transformer_shift_s1.yaml
+Run 'aug_transformer_shift_s1' on cuda: 610,565 parameters, 17,084 training ECGs
+Early stopping: no improvement for 8 epochs.
+[aug_transformer_shift_s1] val macro AUROC: 0.9125
+=== configs/seeds/aug_transformer_shift_s2.yaml
+Run 'aug_transformer_shift_s2' on cuda: 610,565 parameters, 17,084 training ECGs
+Early stopping: no improvement for 8 epochs.
+[aug_transformer_shift_s2] val macro AUROC: 0.9157
+=== configs/seeds/aug_transformer_shift_s3.yaml
+Run 'aug_transformer_shift_s3' on cuda: 610,565 parameters, 17,084 training ECGs
+[aug_transformer_shift_s3] val macro AUROC: 0.9189
+=== configs/seeds/aug_transformer_shift_s4.yaml
+Run 'aug_transformer_shift_s4' on cuda: 610,565 parameters, 17,084 training ECGs
+Early stopping: no improvement for 8 epochs.
+[aug_transformer_shift_s4] val macro AUROC: 0.9172
+=== configs/seeds/cnn_s1.yaml
+Run 'cnn_s1' on cuda: 190,757 parameters, 17,084 training ECGs
+Early stopping: no improvement for 8 epochs.
+[cnn_s1] val macro AUROC: 0.9309
+=== configs/seeds/cnn_s2.yaml
+Run 'cnn_s2' on cuda: 190,757 parameters, 17,084 training ECGs
+Early stopping: no improvement for 8 epochs.
+[cnn_s2] val macro AUROC: 0.9306
+=== configs/seeds/cnn_s3.yaml
+Run 'cnn_s3' on cuda: 190,757 parameters, 17,084 training ECGs
+Early stopping: no improvement for 8 epochs.
+[cnn_s3] val macro AUROC: 0.9311
+=== configs/seeds/cnn_s4.yaml
+Run 'cnn_s4' on cuda: 190,757 parameters, 17,084 training ECGs
+Early stopping: no improvement for 8 epochs.
+[cnn_s4] val macro AUROC: 0.9328
+=== configs/seeds/hybrid_s1.yaml
+Run 'hybrid_s1' on cuda: 622,117 parameters, 17,084 training ECGs
+Early stopping: no improvement for 8 epochs.
+[hybrid_s1] val macro AUROC: 0.9262
+=== configs/seeds/hybrid_s2.yaml
+Run 'hybrid_s2' on cuda: 622,117 parameters, 17,084 training ECGs
+Early stopping: no improvement for 8 epochs.
+[hybrid_s2] val macro AUROC: 0.9269
+=== configs/seeds/hybrid_s3.yaml
+Run 'hybrid_s3' on cuda: 622,117 parameters, 17,084 training ECGs
+Early stopping: no improvement for 8 epochs.
+[hybrid_s3] val macro AUROC: 0.9244
+=== configs/seeds/hybrid_s4.yaml
+Run 'hybrid_s4' on cuda: 622,117 parameters, 17,084 training ECGs
+Early stopping: no improvement for 8 epochs.
+[hybrid_s4] val macro AUROC: 0.9258
+=== configs/seeds/transformer_s1.yaml
+Run 'transformer_s1' on cuda: 610,565 parameters, 17,084 training ECGs
+Early stopping: no improvement for 8 epochs.
+[transformer_s1] val macro AUROC: 0.8976
+=== configs/seeds/transformer_s2.yaml
+Run 'transformer_s2' on cuda: 610,565 parameters, 17,084 training ECGs
+Early stopping: no improvement for 8 epochs.
+[transformer_s2] val macro AUROC: 0.8989
+=== configs/seeds/transformer_s3.yaml
+Run 'transformer_s3' on cuda: 610,565 parameters, 17,084 training ECGs
+Early stopping: no improvement for 8 epochs.
+[transformer_s3] val macro AUROC: 0.8950
+=== configs/seeds/transformer_s4.yaml
+Run 'transformer_s4' on cuda: 610,565 parameters, 17,084 training ECGs
+Early stopping: no improvement for 8 epochs.
+[transformer_s4] val macro AUROC: 0.8970

@@ -1,0 +1,27 @@
+# Plan Step 4: copy of configs/aug_transformer_shift.yaml with only the seed changed (validation only).
+# Plan Step 2a ablation: Transformer with the time shift only (validation only).
+# Same as configs/aug_transformer.yaml with the other augmentations switched off.
+run_name: aug_transformer_shift_s2
+model: transformer
+model_args:
+  patch_size: 50    # 50 steps = 0.5 s -> 20 patches
+  d_model: 128
+  n_heads: 4
+  n_layers: 4
+  mlp_dim: 256
+  dropout: 0.1
+
+seed: 2
+batch_size: 64
+epochs: 50
+patience: 8
+lr: 0.0003
+weight_decay: 0.05
+use_pos_weight: false
+warmup_epochs: 5        # linear warmup, then cosine decay
+cosine_decay: true
+grad_clip: 1.0
+augment:            # see src/augment.py; applied to training batches only
+  scale: 0           # 0 = switched off in this ablation
+  noise_std: 0       # 0 = switched off in this ablation
+  max_shift: 50     # random circular time shift up to +-0.5 s
