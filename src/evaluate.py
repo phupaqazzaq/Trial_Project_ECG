@@ -204,7 +204,11 @@ def evaluate_run(run_name, use_test=True):
 
 
 def write_final_table(runs):
-    """Clean markdown table of the final models -> results/final_table.md."""
+    """Clean markdown table of the v1 models -> results/final_table_v1.md.
+
+    v1 history only (one seed-42 run per model). The final table, results/final_table.md,
+    is written by src.final_eval (plan Step 5); a separate file name keeps it from being overwritten.
+    """
     names = {"cnn": "1D-CNN (baseline)", "transformer": "Patch Transformer",
              "hybrid": "Hybrid CNN + Transformer"}
     lines = ["# Final results on the PTB-XL test fold (fold 10)", "",
@@ -221,7 +225,7 @@ def write_final_table(runs):
               "- Thresholds for F1 were tuned per class on the validation fold (fold 9).",
               "- Train time: one run on an NVIDIA RTX 4050 laptop GPU, seed 42, with early stopping.",
               "- Published deep models reach about 0.93 macro AUROC on this task."]
-    with open(os.path.join(RESULTS_DIR, "final_table.md"), "w", encoding="utf-8") as f:
+    with open(os.path.join(RESULTS_DIR, "final_table_v1.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
     print("\n".join(lines))
 
@@ -230,7 +234,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--run", help="run name to evaluate, e.g. cnn")
     parser.add_argument("--no-test", action="store_true", help="validation metrics only")
-    parser.add_argument("--final-table", nargs="+", help="runs to put in results/final_table.md")
+    parser.add_argument("--final-table", nargs="+", help="v1 runs to put in results/final_table_v1.md")
     args = parser.parse_args()
     if args.run:
         evaluate_run(args.run, use_test=not args.no_test)

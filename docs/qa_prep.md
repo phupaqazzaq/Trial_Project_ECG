@@ -2,7 +2,7 @@
 
 All numbers come from my actual runs (`results/final_table.md`, `results/summary.csv`). Test numbers are on the official PTB-XL test fold (fold 10, 2,158 ECGs).
 
-**Final numbers (plan Step 5: 5 training runs per model, test fold used once):**
+**Final numbers (plan Step 5: 5 training runs per model, every choice made on validation, nothing tuned on the test fold):**
 
 | Model | Parameters | Test macro AUROC, 5 runs | 5-seed ensemble | Macro F1 (ensemble) |
 |---|---|---|---|---|

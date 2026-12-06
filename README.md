@@ -4,7 +4,7 @@ Trial project (Natdanai, MUICT). Predicts 5 diagnostic superclasses from 12-lead
 
 ## Results (official PTB-XL test fold)
 
-Final evaluation (plan Step 5): every choice was frozen on the validation fold, then each model's 5 training runs (seeds 42, 1, 2, 3, 4) were scored on the test fold once.
+Final evaluation (plan Step 5): every choice between versions was made on the validation fold, then each model's 5 training runs (seeds 42, 1, 2, 3, 4) were scored on the test fold. Nothing was tuned on the test fold. To be precise: the seed-42 CNN and hybrid runs had already been scored on it in v1 (they give the same numbers again), and the v1 test gap of the original Transformer is what started the improvement plan.
 
 | Model | Parameters | Macro AUROC, 5 runs (mean ± std) | 5-seed ensemble | Macro F1 (ensemble) |
 |---|---|---|---|---|
@@ -70,26 +70,26 @@ Run everything from the project root.
 | 3. Train CNN baseline | `python -m src.train --config configs/cnn.yaml` | `results/cnn/`, `figures/training_curves_cnn.png` |
 | 4. Train patch Transformer | `python -m src.train --config configs/transformer.yaml` | `results/transformer/` |
 | 5. Train hybrid | `python -m src.train --config configs/hybrid.yaml` | `results/hybrid/` |
-| 6. Attention maps, ROC, comparison | `python -m src.explain --run transformer --roc-run cnn --compare cnn transformer hybrid` | `figures/attention_*.png`, `figures/roc_curves.png`, `figures/model_comparison.png` |
+| 6. Attention maps | `python -m src.explain --run transformer` | `figures/attention_*.png` |
 | 6b. Attention maps for the hybrid | `python -m src.explain --run hybrid --prefix attention_hybrid` | `figures/attention_hybrid_*.png` |
 | 7. Reports | `python -m src.llm_report --config configs/llm.yaml` | `results/llm_reports.md` |
 | 7b. How often does the LLM text pass the checks? | `python -m src.llm_report --check-val 100` | `results/llm_check.json` |
 | 7c. Test website | `python -m src.app` | opens http://127.0.0.1:7860 |
-| 8. Final table | `python -m src.evaluate --final-table cnn transformer hybrid` | `results/final_table.md` |
-| 8b. Confusion matrices (TP/FP/FN/TN per class) | `python -m src.confusion` | `results/confusion_matrix.md`, `results/confusion_matrix.csv`, `figures/confusion_matrices.png` |
+| 8. Final table, ROC curves, comparison chart, confusion matrices | done by step 15 below (plan Step 5) | see step 15 |
 | 9. Bonus: autoencoder anomaly detection | `python -m src.anomaly --config configs/autoencoder.yaml` | `results/autoencoder/`, `figures/anomaly_score_histogram.png`, `figures/anomaly_reconstruction_examples.png` |
 | 10. Presentation | open `notebooks/presentation.ipynb` | loads saved results, no training |
 | 11. Learning curve (plan Step 1) | `python -m src.train --config configs/lc_cnn_10.yaml --no-test` for each `configs/lc_*.yaml`, then `python -m src.learning_curve` | `results/lc_*/`, `results/learning_curve.csv`, `figures/learning_curve.png` |
 | 12. Overfitting fixes (plan Step 2) | `python -m src.train --config configs/aug_transformer.yaml --no-test` for each `configs/aug_*.yaml` and `configs/reg_*.yaml`, then `python -m src.compare_variants` | `results/aug_*/`, `results/reg_*/`, `results/step2_comparison.csv`, `figures/step2_val_loss.png` |
 | 13. Recall-first thresholds (plan Step 3) | `python -m src.threshold_rules` (reads saved `val_probs.npy`, no training) | `results/step3_threshold_rules.csv`, `results/step3_summary.csv`, `results/step3_thresholds.json`, `figures/step3_threshold_rules.png` |
 | 14. Several seeds (plan Step 4) | `python -m src.train --config configs/seeds/cnn_s1.yaml --no-test` for each `configs/seeds/*.yaml`, then `python -m src.seeds` | `results/<model>_s<seed>/`, `results/step4_seed_runs.csv`, `results/step4_seed_summary.csv`, `figures/step4_seeds.png` |
-| 15. Final test evaluation (plan Step 5) | `python -m src.final_eval`, then `python -m src.confusion --runs ensemble_cnn ensemble_aug_transformer_shift ensemble_hybrid` | `results/final_table.md`, `results/final_runs.csv`, `results/final_ensembles.csv`, `results/ensemble_*/`, `figures/model_comparison.png`, `figures/roc_curves.png`, `figures/confusion_matrices.png` |
+| 15. Final test evaluation (plan Step 5) | `python -m src.final_eval`, then `python -m src.confusion` (its default is the three ensembles) | `results/final_table.md`, `results/final_runs.csv`, `results/final_ensembles.csv`, `results/ensemble_*/`, `figures/model_comparison.png`, `figures/roc_curves.png`, `figures/confusion_matrices.png` |
 
 Notes:
 - Each training run writes `results/<run>/`: `config.yaml`, `history.csv`, `best.pt` (not committed), `metrics.json`, and adds a row to `results/summary.csv`.
 - Step 9 uses the CNN's saved test predictions for its reference number, so run it after step 3.
 - Add `--no-test` to a training command for experiments. It reports validation numbers only, so the test fold (fold 10) is never used to choose between variants. The experiment configs `configs/cnn_posweight.yaml` and `configs/transformer_patch25.yaml` were run this way.
-- All seeds are fixed to 42.
+- The seed is 42 everywhere, except the extra runs of plan Step 4 (`configs/seeds/`, seeds 1–4).
+- Only step 15 writes the final table and figures. The v1 versions (one seed-42 run per model) can still be made with `python -m src.evaluate --final-table cnn transformer hybrid` (writes `results/final_table_v1.md`) and `python -m src.confusion --runs cnn transformer hybrid`; the second one overwrites the confusion files, so run step 15's confusion command again afterwards.
 
 ### LLM report
 

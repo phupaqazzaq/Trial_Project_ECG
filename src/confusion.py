@@ -1,6 +1,7 @@
 """Confusion matrices (TP / FP / FN / TN) for every model and class on the test fold.
 
-Run with:  python -m src.confusion --runs cnn transformer hybrid
+Run with:  python -m src.confusion
+(default: the three final 5-seed ensembles; v1 runs: --runs cnn transformer hybrid)
 
 Nothing is trained or tuned here. The script reuses what training already saved:
   results/<run>/test_probs.npy   predicted probabilities on fold 10
@@ -116,7 +117,8 @@ def plot(tables):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--runs", nargs="+", default=["cnn", "transformer", "hybrid"])
+    parser.add_argument("--runs", nargs="+", default=["ensemble_cnn", "ensemble_aug_transformer_shift",
+                                                      "ensemble_hybrid"])
     args = parser.parse_args()
 
     y = test_labels()

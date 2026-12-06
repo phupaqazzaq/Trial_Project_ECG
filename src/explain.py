@@ -1,6 +1,9 @@
 """Milestone 6: attention rollout, attention plots, ROC curves, model comparison.
 
-Run with:  python -m src.explain --run transformer --roc-run cnn --compare cnn transformer hybrid
+Run with:  python -m src.explain --run transformer
+
+The final ROC curves and model comparison chart are drawn by src.final_eval (plan Step 5).
+--roc-run / --compare redraw the v1 versions and overwrite those files, so leave them out.
 """
 
 import argparse

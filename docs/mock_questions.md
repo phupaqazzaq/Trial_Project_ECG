@@ -11,7 +11,7 @@
 
 **Numbers I must know by heart**
 
-Final (plan Step 5): 5 training runs per model, test fold used once.
+Final (plan Step 5): 5 training runs per model, every choice made on validation, nothing tuned on the test fold.
 
 | | CNN | Hybrid | Patch Transformer + time shift |
 |---|---|---|---|
@@ -205,7 +205,7 @@ No. The filter has fixed coefficients and is applied to each ECG separately; it 
 After standardization the train set has std exactly 1.000 per lead, while validation (0.958 to 1.012) and test (0.981 to 1.022) are close but not exactly 1.
 
 **Q52. (trap) Did you really use the test fold only once?**
-Each final model was evaluated on it once, at the end of its training run. Honest details: (1) later scripts read test ECGs to draw attention examples and example reports, without changing any model or threshold; (2) I knew the CNN's test number while designing the later models, although every decision rule used validation; (3) two of the report-text checks were added after I saw flawed example reports on test ECGs. None of this changes a classification metric.
+Nothing was chosen or tuned on it: every choice between versions used the validation fold, and the plan experiments ran with `--no-test`. Honest details: (1) later scripts read test ECGs to draw attention examples and example reports, without changing any model or threshold; (2) the v1 test numbers (CNN 0.927, Transformer 0.890, hybrid 0.924) were known when I wrote the improvement plan, and that gap is why the plan exists; in Step 5 the seed-42 CNN and hybrid were scored a second time and gave the same numbers; (3) two of the report-text checks were added after I saw flawed example reports on test ECGs. None of this changes a classification metric.
 
 **Q53. Why is the validation score higher than the test score for every model?**
 Early stopping picks the epoch that is best on validation, so validation is slightly optimistic (CNN 0.933 vs 0.927). That gap is exactly why a separate test fold is needed.

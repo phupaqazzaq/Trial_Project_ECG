@@ -273,7 +273,7 @@ Each entry has: what was built, what to look at, and how to explain it to the pr
 
 **What it does**
 - `notebooks/presentation.ipynb` loads saved results and figures only (no training): dataset summary, pipeline diagram, preprocessing, results table, per-class results, training curves, attention figures, report examples, limitations. It is saved already executed, so the tables and charts are visible without running it.
-- `results/final_table.md` is the clean table of the three final models (created by `python -m src.evaluate --final-table cnn transformer hybrid`).
+- `results/final_table.md` is the clean table of the three final models (created by `python -m src.evaluate --final-table cnn transformer hybrid`). Since plan Step 5 that command writes `results/final_table_v1.md`, and `results/final_table.md` comes from `python -m src.final_eval`.
 - `docs/qa_prep.md` has 15 likely questions with answers based on my real numbers, plus a "quick facts" list.
 - `README.md` explains setup, the command for every step, and where the outputs are.
 
@@ -516,6 +516,7 @@ Per class, mean over seeds (`figures/step4_seeds.png`): the CNN is highest or eq
   - **F1**, the original rule, comparable with v1 and papers;
   - **recall ≥ 0.90** for the four disease classes (NORM keeps its F1 threshold, see Step 3).
 - 15 runs × one test evaluation each. Nothing was changed after seeing the test numbers.
+- To be precise about "once": the seed-42 CNN and hybrid had already been scored on the test fold in v1 (they give the same numbers again), and the v1 test gap of the original Transformer is what started this plan. Every choice between versions after that was made on validation.
 
 **Results: ranking quality (test fold, 2,158 ECGs)**
 

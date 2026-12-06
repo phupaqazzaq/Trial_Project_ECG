@@ -1,6 +1,6 @@
 # Final results on the PTB-XL test fold (fold 10)
 
-Each model was trained 5 times (seeds 42, 1, 2, 3, 4). Every run was scored on the test fold once; nothing was chosen or tuned on it.
+Each model was trained 5 times (seeds 42, 1, 2, 3, 4) and every run was scored on the test fold. Every choice was made on the validation fold; nothing was chosen or tuned on the test fold. The seed-42 CNN and hybrid runs had already been scored on it in v1 (same numbers again).
 
 ## 1. Ranking quality (AUROC)
 

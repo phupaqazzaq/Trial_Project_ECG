@@ -44,7 +44,7 @@ The project takes a 10-second, 12-lead ECG and predicts which of 5 broad diagnos
 | Validation | 9 | 2,146 | 955 | 540 | 528 | 495 | 268 |
 | Test | 10 | 2,158 | 963 | 550 | 521 | 496 | 262 |
 
-Why the official folds: every patient stays inside one fold, so the model is never tested on a patient it trained on (no data leakage), and results are comparable with published papers. **The test fold was never used to choose or tune anything**; it is used once per model for the final numbers.
+Why the official folds: every patient stays inside one fold, so the model is never tested on a patient it trained on (no data leakage), and results are comparable with published papers. **The test fold was never used to choose or tune anything**; it is only used to report the final numbers.
 
 ### 3.2 Preprocessing
 
@@ -199,7 +199,7 @@ For the CNN, the recall rule cuts misses by 54 % at about 3 extra false alarms p
 
 Seed noise is small, so the ranking is solid. The CNN beats the hybrid in every run (a real but small gap). The time-shift gain is confirmed. Averaging the 5 runs (ensemble) helps every model, most of all the Transformer, but costs 5× the compute.
 
-**Plan Step 5, final evaluation (done, test fold used once).** All choices were frozen on validation first: CNN, Transformer + time shift and hybrid; 5 runs each plus their 5-seed ensemble; two threshold rules. Then every run was scored on the test fold once:
+**Plan Step 5, final evaluation (done, nothing tuned on the test fold).** All choices were frozen on validation first: CNN, Transformer + time shift and hybrid; 5 runs each plus their 5-seed ensemble; two threshold rules. Then every run was scored on the test fold (the seed-42 CNN and hybrid had already been scored in v1 and give the same numbers again):
 
 | Model | Test macro AUROC, 5 runs | 5-seed ensemble | Macro F1 (ens.) | Missed diseases / false alarms: F1 rule → recall ≥ 0.90 rule |
 |---|---|---|---|---|
