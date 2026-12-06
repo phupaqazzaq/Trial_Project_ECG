@@ -2,6 +2,16 @@
 
 All numbers come from my actual runs (`results/final_table.md`, `results/summary.csv`). Test numbers are on the official PTB-XL test fold (fold 10, 2,158 ECGs).
 
+**Final numbers (plan Step 5: 5 training runs per model, test fold used once):**
+
+| Model | Parameters | Test macro AUROC, 5 runs | 5-seed ensemble | Macro F1 (ensemble) |
+|---|---|---|---|---|
+| 1D-CNN (baseline) | 190,757 | **0.925 ± 0.002** | **0.931** | 0.759 |
+| Hybrid CNN + Transformer | 622,117 | 0.920 ± 0.002 | 0.929 | 0.758 |
+| Patch Transformer + time shift | 610,565 | 0.911 ± 0.004 | 0.919 | 0.742 |
+
+First version (v1, one run each, seed 42), which the answers below were written about:
+
 | Model | Parameters | Test macro AUROC | Test macro F1 |
 |---|---|---|---|
 | 1D-CNN (baseline) | 190,757 | **0.927** | 0.748 |
@@ -35,7 +45,7 @@ A 0.5–40 Hz Butterworth bandpass filter (order 3, applied forwards and backwar
 The input (1000 × 12) is cut into 20 patches of 50 time steps; each patch with all 12 leads is flattened to 600 numbers and a linear layer maps it to a 128-dimensional token. A learnable [CLS] token is added in front and learnable positional embeddings are added so the model knows the patch order. Then come 4 encoder blocks that I wrote myself: LayerNorm → multi-head self-attention (4 heads) → residual, then LayerNorm → MLP (128→256→128) → residual. The output at the [CLS] position goes through a linear layer to 5 logits. It has 610,565 parameters. I wrote the block by hand so that it returns the attention weights for the explainability step.
 
 ### 9. Why did the Transformer lose to the CNN?
-The CNN scored 0.927 and the Transformer 0.890. A convolution has two built-in assumptions that fit ECGs: patterns are local (a QRS spike is about 0.1 s wide) and they look the same wherever they occur in time. The Transformer has neither: its linear patch embedding must learn every wave shape from scratch, and because the patch grid is fixed, the same heartbeat looks different depending on where it falls relative to the patch boundaries. With only 17,084 training ECGs it overfits: from epoch 6 its training loss keeps falling (0.30 → 0.19) while validation loss rises (0.32 → 0.37). This matches what is known from vision: Transformers need far more data or pre-training to beat CNNs. A smaller patch (0.25 s) only moved validation AUROC from 0.900 to 0.905.
+The CNN scored 0.927 and the Transformer 0.890. A convolution has two built-in assumptions that fit ECGs: patterns are local (a QRS spike is about 0.1 s wide) and they look the same wherever they occur in time. The Transformer has neither: its linear patch embedding must learn every wave shape from scratch, and because the patch grid is fixed, the same heartbeat looks different depending on where it falls relative to the patch boundaries. With only 17,084 training ECGs it overfits: from epoch 6 its training loss keeps falling (0.30 → 0.19) while validation loss rises (0.32 → 0.37). This matches what is known from vision: Transformers need far more data or pre-training to beat CNNs. A smaller patch (0.25 s) only moved validation AUROC from 0.900 to 0.905. What did help (plan Step 2) was a random time shift of the training ECGs by up to ±0.5 s: it stops the model from memorizing where beats fall inside its fixed patches. Final test result: 0.911 ± 0.004 over 5 runs, still below the CNN's 0.925.
 
 ### 10. What is the hybrid model and what does its result tell you?
 Three convolution blocks first reduce the signal from 1000 to 125 time steps with 128 channels; each step becomes a token and the same Transformer encoder runs on top. It reaches 0.924, which is +0.033 over the pure Transformer and practically equal to the CNN (0.927). This tells me the missing ingredient was local feature extraction, not model size: the hybrid has almost the same parameter count as the Transformer (622 k vs. 611 k). The attention layers on top do not add accuracy on this dataset, but they provide attention maps.
@@ -73,7 +83,8 @@ The two models measure different things. The classifier must separate HYP from t
 - Filter: 0.5–40 Hz Butterworth order 3, zero-phase. Standardization: per lead, train statistics only.
 - Loss: BCEWithLogitsLoss. Optimizer: AdamW. Batch 64. Early stopping on validation macro AUROC, patience 8.
 - CNN: lr 1e-3, weight decay 0.01, best epoch 12, 30 s. Transformer and hybrid: lr 3e-4, weight decay 0.05, 5 warmup epochs + cosine decay, gradient clipping 1.0; best epochs 11 and 12; 50 s and 99 s.
-- Test macro AUROC: CNN 0.927, Transformer 0.890, Hybrid 0.924. Published deep models: about 0.93.
+- Test macro AUROC, v1 (one run): CNN 0.927, Transformer 0.890, Hybrid 0.924. Published deep models: about 0.93.
+- Final (5 runs, mean ± std / 5-seed ensemble): CNN 0.925 ± 0.002 / 0.931; Hybrid 0.920 ± 0.002 / 0.929; Transformer + time shift 0.911 ± 0.004 / 0.919. Recall-first thresholds: CNN ensemble misses 201 instead of 490 diseases, with 1,377 instead of 421 false alarms.
 - Bonus autoencoder: 32,980 parameters, trained on 7,243 normal ECGs, 12× compression, 50 epochs in 21 s. Test AUROC normal vs. abnormal 0.755 (MI 0.773, STTC 0.750, CD 0.816, HYP 0.873). References: signal energy 0.612, supervised CNN 0.939.
 - Report LLM: Qwen2.5-1.5B-Instruct, local, free, greedy decoding. 7 automatic checks; 91 of 100 validation reports accepted, the rest use the template. 4 of the 5 saved examples are LLM-written.
 - Test website: `python -m src.app` (Gradio, local only).

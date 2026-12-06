@@ -11,6 +11,19 @@
 
 **Numbers I must know by heart**
 
+Final (plan Step 5): 5 training runs per model, test fold used once.
+
+| | CNN | Hybrid | Patch Transformer + time shift |
+|---|---|---|---|
+| Test macro AUROC, 5 runs | 0.925 ± 0.002 | 0.920 ± 0.002 | 0.911 ± 0.004 |
+| 5-seed ensemble | 0.931 | 0.929 | 0.919 |
+| Validation macro AUROC, 5 runs | 0.932 ± 0.001 | 0.926 ± 0.001 | 0.917 ± 0.003 |
+| Macro F1 (ensemble, F1 rule) | 0.759 | 0.758 | 0.742 |
+| Missed diseases / false alarms, F1 rule | 490 / 421 | 418 / 552 | 467 / 557 |
+| Same, recall ≥ 0.90 rule | 201 / 1,377 | 199 / 1,469 | 223 / 1,534 |
+
+First version (v1, one run each, seed 42); most answers below quote these:
+
 | | CNN | Patch Transformer | Hybrid |
 |---|---|---|---|
 | Parameters | 190,757 | 610,565 | 622,117 |
@@ -30,7 +43,7 @@ Data: 21,799 ECGs → 21,388 with a label → 17,084 train / 2,146 val / 2,158 t
 I predict 5 groups of heart conditions from 10-second, 12-lead ECGs of the PTB-XL dataset. I compare a 1D-CNN, a patch Transformer and a hybrid of both, explain predictions with attention maps, and turn the output into a short plain-language report with a local language model. As a bonus I tried label-free anomaly detection with an autoencoder.
 
 **Q2. What is the single most important result?**
-The simple CNN (0.927 test macro AUROC) beat my main model, the patch Transformer (0.890). Putting a CNN in front of the Transformer (hybrid, 0.924) closes the gap. So on 17,000 training ECGs, local feature extraction matters more than attention.
+The simple CNN (0.927 test macro AUROC) beat my main model, the patch Transformer (0.890). Putting a CNN in front of the Transformer (hybrid, 0.924) closes the gap. So on 17,000 training ECGs, local feature extraction matters more than attention. Final version: a random time shift lifted the Transformer to 0.911 ± 0.004 (5 runs), still below the CNN's 0.925 ± 0.002.
 
 **Q3. What was the goal, and did you reach it?**
 The target was at least 0.88 macro AUROC for the best model. All three models reach it (0.890 to 0.927), and the best is close to the roughly 0.93 of published deep models.
@@ -42,7 +55,7 @@ No. A negative result with an explanation is a result: I showed *why* it lost (n
 Nothing is new scientifically. It is a careful reproduction of a known benchmark plus an end-to-end pipeline (prediction, attention, report, website). The honest evaluation of the attention maps and the code-checked LLM report are the parts I would call my own contribution.
 
 **Q6. Which part took the most thought?**
-Deciding what the results do *not* show: that 0.927 vs 0.924 is not a real difference, that attention maps do not prove clinical reasoning, and that the small LLM needed code checks.
+Deciding what the results do *not* show: that 0.927 vs 0.924 from one run each is not proof (5 runs later showed the CNN slightly but consistently ahead on validation), that attention maps do not prove clinical reasoning, and that the small LLM needed code checks.
 
 **Q7. Why is this a multi-label problem and not multi-class?**
 One ECG can show several conditions at once. 24.1 % of my ECGs have two or more labels, so the target is a vector of five 0/1 values, not one class.
@@ -198,7 +211,7 @@ Each final model was evaluated on it once, at the end of its training run. Hones
 Early stopping picks the epoch that is best on validation, so validation is slightly optimistic (CNN 0.933 vs 0.927). That gap is exactly why a separate test fold is needed.
 
 **Q54. Is 2,158 test ECGs enough?**
-Enough to see a gap of 0.03 to 0.04 (Transformer vs CNN). Not enough to separate 0.927 from 0.924; for HYP there are only 262 positives.
+Enough to see a gap of 0.03 to 0.04 (Transformer vs CNN). Not enough to separate 0.927 from 0.924 with one run each; for HYP there are only 262 positives. With 5 runs per model the CNN is ahead on average (0.925 vs 0.920), but single test runs still overlap slightly.
 
 ---
 
@@ -381,7 +394,7 @@ At that threshold about 22 % of the ECGs labelled MI are missed. That is far too
 I did not check. A predicted 0.8 does not necessarily mean "80 % of such cases are positive". Calibration curves or temperature scaling would be needed before showing probabilities to a doctor.
 
 **Q111. How would you put error bars on 0.927?**
-Bootstrap the test fold (resample ECGs with replacement many times) for a confidence interval, and train several seeds for run-to-run variation. I did neither.
+Train several seeds for run-to-run variation: done in plan Step 4/5, CNN 0.925 ± 0.002 over 5 runs. Bootstrapping the test fold (resample ECGs with replacement) would add a confidence interval for the patient sample; I did not do that.
 
 **Q112. What does 0.927 mean in words?**
 For a random pair of one positive and one negative ECG, the CNN ranks the positive higher about 93 % of the time, averaged over the five classes.
@@ -479,7 +492,7 @@ They let the signal and the gradients skip layers, which makes deep stacks train
 Patch embedding 76,928; [CLS] 128; positions 2,688; four blocks of 132,480 each (529,920); final LayerNorm 256; head 645. The encoder blocks are 87 %.
 
 **Q141. How did the Transformer perform?**
-Validation 0.900, test 0.890 macro AUROC, macro F1 0.687. It meets the 0.88 target but is clearly below the CNN.
+Validation 0.900, test 0.890 macro AUROC, macro F1 0.687. It meets the 0.88 target but is clearly below the CNN. With the time-shift augmentation (final version): test 0.911 ± 0.004 over 5 runs, 0.919 as an ensemble.
 
 **Q142. Where does it lose the most?**
 MI (0.857 vs 0.923) and CD (0.880 vs 0.922). Both depend on the exact shape of the QRS complex and the ST segment, which is local detail.
@@ -519,7 +532,7 @@ Three of the same conv blocks as the baseline (12 → 32 → 64 → 128 channels
 A token is spaced 0.08 s from the next, but its receptive field after three conv blocks is about 50 samples, 0.5 s. So neighbouring tokens overlap heavily.
 
 **Q153. How did it perform?**
-Test macro AUROC 0.924, macro F1 0.735: +0.033 over the pure Transformer and 0.004 below the CNN.
+Test macro AUROC 0.924, macro F1 0.735: +0.033 over the pure Transformer and 0.004 below the CNN. Final version: 0.920 ± 0.002 over 5 runs (CNN 0.925 ± 0.002), 0.929 as an ensemble.
 
 **Q154. What does that tell you?**
 The missing ingredient was local feature extraction, not model size: the hybrid has almost the same parameter count as the Transformer (622 k vs 611 k).

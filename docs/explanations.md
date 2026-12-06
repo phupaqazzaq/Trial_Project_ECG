@@ -502,3 +502,57 @@ Per class, mean over seeds (`figures/step4_seeds.png`): the CNN is highest or eq
 
 **How to explain this to my professor**
 > With one training run per model I could not tell whether small differences were real or luck, so I trained every model five times with different random seeds and reported mean ± standard deviation. The seed-to-seed spread is small (about 0.001–0.003 AUROC), so the ranking is solid: CNN 0.932, hybrid 0.926, Transformer with time shift 0.917, original Transformer 0.898. The CNN beats the hybrid in every single run, so that difference is real, though small. Averaging the five runs' predictions (an ensemble) helps every model, most of all the Transformer, but costs five times the compute.
+
+---
+
+## Plan Step 5: Final evaluation on the test fold, once
+
+**Built:** `src/final_eval.py` (scores every run on the test fold once, builds the 5-seed ensembles, applies both threshold rules); short names for the ensembles in `src/confusion.py`. **Outputs:** `results/final_table.md` (replaces the v1 table), `results/final_runs.csv` (one row per run), `results/final_ensembles.csv`, `results/ensemble_<model>/` (an ensemble saved like a normal run), new `figures/model_comparison.png`, `figures/roc_curves.png` (CNN ensemble), `figures/confusion_matrices.png` + `results/confusion_matrix.md` (ensembles), `figures/threshold_sweep_<class>_val.png` (ensembles, validation).
+
+**The frozen setup (every choice made on validation in Steps 1–4, before looking at the test fold)**
+- Models: 1D-CNN (baseline), patch Transformer **with the time shift** (my main model, improved in Step 2), hybrid.
+- Each model: the 5 seed runs from Step 4, plus their 5-seed ensemble (average of the probabilities).
+- Thresholds tuned on the validation fold with two rules:
+  - **F1**, the original rule, comparable with v1 and papers;
+  - **recall ≥ 0.90** for the four disease classes (NORM keeps its F1 threshold, see Step 3).
+- 15 runs × one test evaluation each. Nothing was changed after seeing the test numbers.
+
+**Results: ranking quality (test fold, 2,158 ECGs)**
+
+| Model | Macro AUROC, 5 runs (mean ± std) | 5-seed ensemble | v1 (one run) |
+|---|---|---|---|
+| 1D-CNN (baseline) | **0.9254 ± 0.0017** | **0.9309** | 0.9272 |
+| Hybrid CNN + Transformer | 0.9201 ± 0.0024 | 0.9294 | 0.9235 |
+| Patch Transformer + time shift | 0.9109 ± 0.0043 | 0.9186 | 0.8901 (without shift) |
+
+The seed-42 CNN run gave exactly the v1 test score again (0.9272), so the pipeline is reproducible.
+
+**Results: decisions at a threshold (5-seed ensembles, four disease classes)**
+
+| Model | Rule | Macro F1 | Mean sensitivity | Mean specificity | Missed diseases | False alarms |
+|---|---|---|---|---|---|---|
+| CNN | F1 | 0.759 | 0.722 | 0.938 | 490 | 421 |
+| CNN | recall ≥ 0.90 | 0.704 | **0.891** | 0.799 | **201** | 1,377 |
+| Hybrid | F1 | 0.758 | 0.755 | 0.918 | 418 | 552 |
+| Hybrid | recall ≥ 0.90 | 0.695 | 0.893 | 0.787 | 199 | 1,469 |
+| Transformer + shift | F1 | 0.742 | 0.728 | 0.917 | 467 | 557 |
+| Transformer + shift | recall ≥ 0.90 | 0.680 | 0.874 | 0.775 | 223 | 1,534 |
+
+All 5 answers right for one ECG (F1 rule): CNN ensemble 62.7 %, hybrid 60.9 %, Transformer + shift 60.1 %.
+
+**What it means**
+- **The validation ranking holds on the test fold:** CNN > hybrid > Transformer + shift. Test scores are about 0.006 lower than validation for every model, which is normal: early stopping picks the best validation epoch, so validation is slightly optimistic.
+- **The CNN ensemble reaches 0.931, the level of published deep models (~0.93).** A single CNN run reaches 0.925.
+- **My main model improved a lot from v1** (0.890 → 0.911 per run, 0.919 as an ensemble), entirely through the time-shift augmentation. It is still 0.015 behind the CNN per run.
+- **CNN vs. hybrid:** 0.005 apart on average. On the test fold the single runs overlap slightly (lowest CNN run 0.9228, highest hybrid run 0.9235). On validation every CNN run was ahead. As ensembles they are almost equal (0.931 vs. 0.929).
+- **The recall-first rule works on unseen data as planned:** for the CNN, missed diseases drop from 490 to 201 (−59 %), at the cost of 956 more false alarms (about 3.3 per extra case found). Mean sensitivity is 0.891, just under the 0.90 target, because the thresholds were set on validation and test is slightly different. That is the honest number.
+- **HYP is still the hardest class:** with the F1 rule the CNN finds only 65 % of HYP cases. With the recall rule it finds 90 %, but specificity drops to 0.75.
+
+**Limits, said honestly**
+- One dataset, one test fold of 2,158 ECGs. No confidence interval from resampling the test patients (bootstrap). The ± is seed variation only.
+- The recall rule is set on validation, so test sensitivity lands near 0.90, not exactly on it.
+- Ensembles cost 5× the training and prediction time.
+- The attention figures from Milestone 6 are still from the original Transformer and the hybrid, not from the time-shift Transformer.
+
+**How to explain this to my professor**
+> I froze every choice on the validation fold first: the three models, five training runs each, and two threshold rules. Then I scored the test fold once. The ranking from validation held: the CNN is best with 0.925 macro AUROC per run and 0.931 when the five runs are averaged, which matches published models. My Transformer improved from 0.890 to 0.911 thanks to the time-shift augmentation, but it still trails the CNN. With the recall-first threshold the CNN misses 59 % fewer diseases on the test fold, at about three extra false alarms per extra case found.

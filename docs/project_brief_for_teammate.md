@@ -19,7 +19,7 @@
 
 ## 2. Brief explanation (one paragraph)
 
-The project takes a 10-second, 12-lead ECG and predicts which of 5 broad diagnostic groups it belongs to: normal (NORM), myocardial infarction (MI), ST/T change (STTC), conduction disturbance (CD) and hypertrophy (HYP). One ECG can belong to several groups at once, so it is a multi-label problem. It uses the public PTB-XL dataset (21,388 usable ECGs) with its official train/validation/test split. Three models are compared: a small 1D-CNN baseline, a patch Transformer (the "main" model), and a hybrid CNN + Transformer. The CNN scored best (test macro AUROC 0.927, close to the ~0.93 of published models), the hybrid was essentially equal (0.924), and the pure Transformer was clearly worse (0.890). Attention maps from the hybrid show which time regions the model focused on (mostly the QRS complex of each heartbeat). A small free language model (Qwen2.5-1.5B, running locally) turns the prediction into a short plain-language report, with automatic code checks so it cannot invent facts. A bonus autoencoder detects "abnormal vs. normal" without labels (AUROC 0.755).
+The project takes a 10-second, 12-lead ECG and predicts which of 5 broad diagnostic groups it belongs to: normal (NORM), myocardial infarction (MI), ST/T change (STTC), conduction disturbance (CD) and hypertrophy (HYP). One ECG can belong to several groups at once, so it is a multi-label problem. It uses the public PTB-XL dataset (21,388 usable ECGs) with its official train/validation/test split. Three models are compared: a small 1D-CNN baseline, a patch Transformer (the "main" model), and a hybrid CNN + Transformer. Final test results (5 training runs each): the CNN scored best (macro AUROC 0.925 ± 0.002, 0.931 when the 5 runs are averaged, the level of published models), the hybrid was close (0.920), and the Transformer, improved with a random time shift, reached 0.911 (0.890 without the shift). Attention maps from the hybrid show which time regions the model focused on (mostly the QRS complex of each heartbeat). A small free language model (Qwen2.5-1.5B, running locally) turns the prediction into a short plain-language report, with automatic code checks so it cannot invent facts. A bonus autoencoder detects "abnormal vs. normal" without labels (AUROC 0.755).
 
 ---
 
@@ -84,7 +84,7 @@ Why the official folds: every patient stays inside one fold, so the model is nev
 - **Main metric: macro AUROC** = the average of the 5 per-class AUROCs. AUROC measures how well the model *ranks* positives above negatives, independent of any threshold, and is not fooled by class imbalance the way accuracy is.
 - **Thresholds:** to turn probabilities into yes/no, one threshold per class is chosen to maximize F1 **on validation**, then applied unchanged to test. Then F1, precision and recall are reported on test.
 
-### 3.5 Main results (test fold, 2,158 ECGs)
+### 3.5 First-version results (v1: one run each, test fold, 2,158 ECGs; final numbers are in 3.10, Step 5)
 
 | Model | Parameters | Train time | Macro AUROC | NORM | MI | STTC | CD | HYP | Macro F1 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -147,7 +147,7 @@ Multi-label means there is no single 5×5 matrix; each class has its own 2×2 ta
 - For comparison: signal energy alone gives 0.612; the supervised CNN gives 0.939 on the same question. So it works without labels but is much weaker than a supervised model.
 - The most "abnormal" score went to a normal ECG with a large electrode artifact, so it also flags noise, not only disease.
 
-### 3.10 Work after the first version (current state)
+### 3.10 Work after the first version (final state)
 
 **Threshold analysis.** For every class and model, a higher threshold means more misses (FN) and fewer false alarms (FP). The thresholds were chosen for F1, but for screening a missed disease is usually worse than a false alarm, so a recall-first rule may be better. Thresholds are also unstable: resampling the validation fold moves the hybrid's HYP threshold anywhere from 0.21 to 0.57.
 
@@ -186,7 +186,7 @@ The **time shift** is what helps the Transformer: without it, each heartbeat alw
 | Transformer + time shift | recall ≥ 0.90 | 193 | 1,584 | 0.890 | 0.764 |
 | Transformer (original) | recall ≥ 0.90 | 198 | 2,085 | 0.885 | 0.689 |
 
-For the CNN, the recall rule cuts misses by 54 % at about 3 extra false alarms per extra case found. At the same sensitivity the CNN still has the best specificity, so the model ranking does not change. The recall rule gives the most stable thresholds; the bootstrap median helps the F1 rule only a little. HYP cannot reach 0.90 sensitivity within the threshold grid (stops at 0.88 for the CNN). Which rule to use in the final test run is decided in Step 5.
+For the CNN, the recall rule cuts misses by 54 % at about 3 extra false alarms per extra case found. At the same sensitivity the CNN still has the best specificity, so the model ranking does not change. The recall rule gives the most stable thresholds; the bootstrap median helps the F1 rule only a little. HYP cannot reach 0.90 sensitivity within the threshold grid (stops at 0.88 for the CNN). In the final test run (Step 5) both rules are reported.
 
 **Plan Step 4, several seeds (done, validation fold only).** Each model was trained 5 times with different random seeds (nothing else changed):
 
@@ -199,14 +199,21 @@ For the CNN, the recall rule cuts misses by 54 % at about 3 extra false alarms p
 
 Seed noise is small, so the ranking is solid. The CNN beats the hybrid in every run (a real but small gap). The time-shift gain is confirmed. Averaging the 5 runs (ensemble) helps every model, most of all the Transformer, but costs 5× the compute.
 
-**Next steps (planned, not done yet):**
-- Step 5: run the test fold once at the end with the frozen setup.
+**Plan Step 5, final evaluation (done, test fold used once).** All choices were frozen on validation first: CNN, Transformer + time shift and hybrid; 5 runs each plus their 5-seed ensemble; two threshold rules. Then every run was scored on the test fold once:
+
+| Model | Test macro AUROC, 5 runs | 5-seed ensemble | Macro F1 (ens.) | Missed diseases / false alarms: F1 rule → recall ≥ 0.90 rule |
+|---|---|---|---|---|
+| 1D-CNN | **0.925 ± 0.002** | **0.931** | 0.759 | 490 / 421 → 201 / 1,377 |
+| Hybrid | 0.920 ± 0.002 | 0.929 | 0.758 | 418 / 552 → 199 / 1,469 |
+| Transformer + time shift | 0.911 ± 0.004 | 0.919 | 0.742 | 467 / 557 → 223 / 1,534 |
+
+The validation ranking held on the test fold. The CNN ensemble reaches the level of published models (~0.93). The main model improved from 0.890 (v1) to 0.911 per run, but still trails the CNN. All 5 answers right for one ECG: CNN ensemble 62.7 %, hybrid 60.9 %, Transformer + shift 60.1 %. Full table: `results/final_table.md`.
 
 ### 3.11 Limitations (say these openly)
 
-- The test-fold numbers are single runs (seed 42). On validation, 5 seeds per model show the seed noise is small (std 0.001–0.003).
-- The test-fold numbers still use F1-tuned thresholds; recall-first rules have only been compared on validation (Step 3).
-- All models overfit after about 10 epochs; early stopping keeps the best checkpoint. A random time shift fixes this for the Transformer (validation only so far).
+- The ± on the final numbers is seed variation only; there is no bootstrap confidence interval over test patients.
+- The recall ≥ 0.90 rule is set on validation, so on the test fold the CNN's mean sensitivity is 0.891, just under 0.90.
+- All models overfit after about 10 epochs; early stopping keeps the best checkpoint. A random time shift fixes this for the Transformer.
 - Attention maps are a sanity check, not proof of clinical reasoning.
 - Only 5 broad classes, 100 Hz data and one dataset; no external validation. Probabilities are not calibrated.
 - Research prototype, not a medical device.
@@ -239,14 +246,14 @@ Seed noise is small, so the ranking is solid. The CNN beats the hybrid in every 
 5. **Why the official folds?** Patients do not cross folds (no leakage) and results are comparable to papers.
 6. **What is data leakage and how was it avoided?** Test information reaching training. Avoided by official patient-wise folds, normalization stats from train only, and thresholds tuned on validation only.
 7. **Why did the Transformer lose to the CNN?** Less inductive bias, needs more data; the learning curve confirms it gains more from more data and the gap shrinks.
-8. **Which model is best?** CNN by AUROC (0.927), hybrid by "all 5 answers right" (62.1 %). With 5 seeds on validation the CNN is consistently ahead of the hybrid (0.932 vs. 0.926), so the CNN is the best model by AUROC.
+8. **Which model is best?** The CNN. Final test (5 runs each): CNN 0.925 ± 0.002, hybrid 0.920 ± 0.002, Transformer + time shift 0.911 ± 0.004; as 5-seed ensembles 0.931, 0.929, 0.919. In v1 (one run each) the hybrid had the most "all 5 answers right" (62.1 %); in the final ensembles the CNN leads that too (62.7 %).
 9. **Which class is hardest and why?** HYP: the rarest class (about 12 %); 79.8 % of HYP ECGs also carry another label, so its signal is mixed with other abnormalities; and hypertrophy is mainly judged from QRS amplitude (voltage), where what counts as abnormal depends on age, sex and body build.
 10. **What does the attention map show, can we trust it?** The hybrid focuses on the QRS of each beat; sensible for CD, not proven for MI's ST segment. It is a sanity check, not an explanation of causes.
 11. **Does the LLM diagnose?** No. It only rephrases the classifier's output; code checks block invented numbers or medical claims; template fallback if it fails.
 12. **Why a local LLM?** Free, no API key, patient data stays on the machine, reproducible output.
 13. **Is the training data enough?** The learning curve says no: both models still improve at 100 % of the data.
-14. **What would you do next?** Augmentation is partly done (a random time shift lifts the Transformer from 0.900 to 0.920 on validation). Recall-first thresholds are compared on validation (the CNN's misses drop from 396 to 181). Next: possibly random crops, several seeds with mean ± std, then one final test run.
-15. **What are the limitations?** Test numbers are single runs, test numbers still with F1-tuned thresholds, overfitting, attention is not proof, single dataset, not a medical device.
+14. **What would you do next?** The planned steps are done (time-shift augmentation, recall-first thresholds, 5 seeds, one final test run). Next: random 2.5 s crops, a bootstrap confidence interval on the test fold, attention maps for the time-shift Transformer, probability calibration, and testing on a second dataset.
+15. **What are the limitations?** One dataset and test fold, no bootstrap confidence interval, overfitting, attention is not proof, single dataset, not a medical device.
 16. **Did you try to reduce overfitting?** Yes, on validation only: scaling, noise, time shift, more dropout, more weight decay, fewer layers. Only the time shift mattered, and only for the Transformer, because it stops the model from memorizing where beats fall inside its fixed patches.
 17. **How do you choose the threshold, and what does it cost?** On validation only. F1 treats misses and false alarms the same; for screening a recall-first rule (F2, or find ≥ 90 % of positives) is better. For the CNN it cuts missed diseases from 396 to 181 on validation, at about 3 extra false alarms per extra case found. Sensitivity and specificity are reported per class.
 18. **Are the differences between models real?** Yes. Each model was trained with 5 random seeds; the spread is only 0.001–0.003 AUROC, and the ranking CNN > hybrid > Transformer + shift > Transformer holds in every run.

@@ -4,13 +4,16 @@ Trial project (Natdanai, MUICT). Predicts 5 diagnostic superclasses from 12-lead
 
 ## Results (official PTB-XL test fold)
 
-| Model | Parameters | Train time | Macro AUROC | NORM | MI | STTC | CD | HYP | Macro F1 |
-|---|---|---|---|---|---|---|---|---|---|
-| 1D-CNN (baseline) | 190,757 | 30 s | **0.9272** | 0.946 | 0.923 | 0.939 | 0.922 | 0.906 | 0.748 |
-| Patch Transformer | 610,565 | 50 s | **0.8901** | 0.918 | 0.857 | 0.915 | 0.880 | 0.881 | 0.687 |
-| Hybrid CNN + Transformer | 622,117 | 99 s | **0.9235** | 0.945 | 0.919 | 0.931 | 0.920 | 0.902 | 0.735 |
+Final evaluation (plan Step 5): every choice was frozen on the validation fold, then each model's 5 training runs (seeds 42, 1, 2, 3, 4) were scored on the test fold once.
 
-One run per model (seed 42) on an RTX 4050 laptop GPU. Published deep models reach about 0.93.
+| Model | Parameters | Macro AUROC, 5 runs (mean ± std) | 5-seed ensemble | Macro F1 (ensemble) |
+|---|---|---|---|---|
+| 1D-CNN (baseline) | 190,757 | **0.9254 ± 0.0017** | **0.9309** | 0.759 |
+| Hybrid CNN + Transformer | 622,117 | 0.9201 ± 0.0024 | 0.9294 | 0.758 |
+| Patch Transformer + time shift | 610,565 | 0.9109 ± 0.0043 | 0.9186 | 0.742 |
+| *Patch Transformer, original (v1, one run)* | 610,565 | 0.8901 | | 0.687 |
+
+With a recall-first threshold (find ≥ 90 % of each disease on validation), the CNN ensemble misses 201 instead of 490 diseases on the test fold, at 1,377 instead of 421 false alarms. Full table with per-class AUROC, sensitivity and specificity: [results/final_table.md](results/final_table.md). Published deep models reach about 0.93.
 
 ![Model comparison](figures/model_comparison.png)
 
@@ -80,6 +83,7 @@ Run everything from the project root.
 | 12. Overfitting fixes (plan Step 2) | `python -m src.train --config configs/aug_transformer.yaml --no-test` for each `configs/aug_*.yaml` and `configs/reg_*.yaml`, then `python -m src.compare_variants` | `results/aug_*/`, `results/reg_*/`, `results/step2_comparison.csv`, `figures/step2_val_loss.png` |
 | 13. Recall-first thresholds (plan Step 3) | `python -m src.threshold_rules` (reads saved `val_probs.npy`, no training) | `results/step3_threshold_rules.csv`, `results/step3_summary.csv`, `results/step3_thresholds.json`, `figures/step3_threshold_rules.png` |
 | 14. Several seeds (plan Step 4) | `python -m src.train --config configs/seeds/cnn_s1.yaml --no-test` for each `configs/seeds/*.yaml`, then `python -m src.seeds` | `results/<model>_s<seed>/`, `results/step4_seed_runs.csv`, `results/step4_seed_summary.csv`, `figures/step4_seeds.png` |
+| 15. Final test evaluation (plan Step 5) | `python -m src.final_eval`, then `python -m src.confusion --runs ensemble_cnn ensemble_aug_transformer_shift ensemble_hybrid` | `results/final_table.md`, `results/final_runs.csv`, `results/final_ensembles.csv`, `results/ensemble_*/`, `figures/model_comparison.png`, `figures/roc_curves.png`, `figures/confusion_matrices.png` |
 
 Notes:
 - Each training run writes `results/<run>/`: `config.yaml`, `history.csv`, `best.pt` (not committed), `metrics.json`, and adds a row to `results/summary.csv`.
@@ -126,6 +130,7 @@ src/
   compare_variants.py  Step 2 runs vs. their baselines (validation only)
   threshold_rules.py  Step 3: F1 / F2 / recall-target thresholds, sensitivity and specificity (validation only)
   seeds.py        Step 4: mean ± std over 5 seeds and seed ensembles (validation only)
+  final_eval.py   Step 5: test fold once for all seed runs, ensembles, both threshold rules
   utils.py        seeds, device, parameter count
 notebooks/      presentation.ipynb
 results/        metrics, tables, example reports

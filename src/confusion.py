@@ -24,7 +24,11 @@ import pandas as pd
 from src.data import CLASSES, FIG_DIR, RESULTS_DIR, load_cache, split_masks
 
 NAMES = {"cnn": "1D-CNN (baseline)", "transformer": "Patch Transformer",
-         "hybrid": "Hybrid CNN + Transformer"}
+         "hybrid": "Hybrid CNN + Transformer",
+         # plan Step 5: 5-seed ensembles made by src/final_eval.py
+         "ensemble_cnn": "1D-CNN (baseline), 5-seed ensemble",
+         "ensemble_aug_transformer_shift": "Patch Transformer + time shift, 5-seed ensemble",
+         "ensemble_hybrid": "Hybrid CNN + Transformer, 5-seed ensemble"}
 
 
 def test_labels():
