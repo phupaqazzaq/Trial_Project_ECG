@@ -1,0 +1,11 @@
+Run 'tune_cnn_ema_crop' on cuda: 190,757 parameters, 17,084 training ECGs
+Early stopping: no improvement for 15 epochs.
+Best epoch 16 (val macro AUROC 0.9353), total training time 49s
+[tune_cnn_ema_crop] val macro AUROC: 0.9353
+Run 'tune_hybrid_ema_crop' on cuda: 610,085 parameters, 17,084 training ECGs
+Early stopping: no improvement for 15 epochs.
+Best epoch 23 (val macro AUROC 0.9327), total training time 189s
+[tune_hybrid_ema_crop] val macro AUROC: 0.9327
+Run 'tune_transformer_ema_crop' on cuda: 608,645 parameters, 17,084 training ECGs
+Best epoch 100 (val macro AUROC 0.9177), total training time 332s
+[tune_transformer_ema_crop] val macro AUROC: 0.9177

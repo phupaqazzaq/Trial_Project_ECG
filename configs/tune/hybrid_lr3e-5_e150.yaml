@@ -1,0 +1,21 @@
+# Tuning (after Step 5, validation only): hybrid with lr / 10 and 150 epochs.
+# Same as configs/hybrid.yaml except run_name, lr and epochs.
+run_name: tune_hybrid_lr3e-5_e150
+model: hybrid
+model_args:
+  d_model: 128
+  n_heads: 4
+  n_layers: 4
+  mlp_dim: 256
+  dropout: 0.1
+
+seed: 42
+batch_size: 64
+epochs: 150         # cosine decay now spreads over 150 epochs
+patience: 8
+lr: 0.00003         # 10x lower than 0.0003
+weight_decay: 0.05
+use_pos_weight: false
+warmup_epochs: 5
+cosine_decay: true
+grad_clip: 1.0

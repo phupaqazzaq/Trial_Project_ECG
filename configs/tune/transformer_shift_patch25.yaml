@@ -1,0 +1,26 @@
+# Tuning (after Step 5, validation only): Transformer + time shift with 25-step patches.
+# Same as configs/aug_transformer_shift.yaml except run_name and patch_size.
+run_name: tune_transformer_shift_patch25
+model: transformer
+model_args:
+  patch_size: 25    # 25 steps = 0.25 s -> 40 patches
+  d_model: 128
+  n_heads: 4
+  n_layers: 4
+  mlp_dim: 256
+  dropout: 0.1
+
+seed: 42
+batch_size: 64
+epochs: 50
+patience: 8
+lr: 0.0003
+weight_decay: 0.05
+use_pos_weight: false
+warmup_epochs: 5        # linear warmup, then cosine decay
+cosine_decay: true
+grad_clip: 1.0
+augment:            # see src/augment.py; applied to training batches only
+  scale: 0           # 0 = switched off in this ablation
+  noise_std: 0       # 0 = switched off in this ablation
+  max_shift: 50     # random circular time shift up to +-0.5 s

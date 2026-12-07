@@ -1,0 +1,22 @@
+# Tuning idea 4 (after Step 5): masked-patch pre-training of the patch Transformer (src/pretrain.py).
+# No labels are used. Same Transformer shape as configs/tune/transformer_shift_ema_e100.yaml.
+run_name: pretrain_transformer
+model: transformer
+model_args:
+  patch_size: 50    # 50 steps = 0.5 s -> 20 patches
+  d_model: 128
+  n_heads: 4
+  n_layers: 4
+  mlp_dim: 256
+  dropout: 0.1
+
+seed: 42
+mask_ratio: 0.4     # hide 8 of the 20 patches
+batch_size: 64
+epochs: 100
+lr: 0.0003
+weight_decay: 0.05
+warmup_epochs: 5    # linear warmup, then cosine decay
+grad_clip: 1.0
+augment:
+  max_shift: 50     # random circular time shift up to +-0.5 s, as in fine-tuning

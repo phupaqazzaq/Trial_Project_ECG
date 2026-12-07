@@ -1,0 +1,8 @@
+{
+  "params": 610085,
+  "train_time_s": 189.3,
+  "best_epoch": 23,
+  "epochs_run": 38,
+  "train_ecgs": 17084,
+  "device": "cuda"
+}

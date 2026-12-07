@@ -1,0 +1,26 @@
+{
+  "run": "tune_transformer_shift_ema",
+  "model": "transformer",
+  "params": 610565,
+  "train_time_s": 141.2,
+  "best_epoch": 47,
+  "epochs_run": 50,
+  "train_ecgs": 17084,
+  "device": "cuda",
+  "val_macro_auroc": 0.9193592127359775,
+  "val_auroc_per_class": {
+    "NORM": 0.9439082824499628,
+    "MI": 0.9080381439970482,
+    "STTC": 0.9303585140652508,
+    "CD": 0.918934958305037,
+    "HYP": 0.8955561648625882
+  },
+  "threshold_rule": "f1",
+  "thresholds": {
+    "NORM": 0.5900000000000002,
+    "MI": 0.27,
+    "STTC": 0.37000000000000005,
+    "CD": 0.32000000000000006,
+    "HYP": 0.2
+  }
+}

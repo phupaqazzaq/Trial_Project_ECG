@@ -1,0 +1,25 @@
+# Tuning (after Step 5, validation only): hybrid + time shift with lr / 10, 150 epochs and patience 20.
+# Same as configs/hybrid.yaml except run_name, lr, epochs, patience and the time shift.
+run_name: tune_hybrid_shift_lr3e-5_e150_p20
+model: hybrid
+model_args:
+  d_model: 128
+  n_heads: 4
+  n_layers: 4
+  mlp_dim: 256
+  dropout: 0.1
+
+seed: 42
+batch_size: 64
+epochs: 150         # cosine decay now spreads over 150 epochs
+patience: 20        # small steps improve slowly: wait longer before stopping
+lr: 0.00003         # 10x lower than 0.0003
+weight_decay: 0.05
+use_pos_weight: false
+warmup_epochs: 5
+cosine_decay: true
+grad_clip: 1.0
+augment:            # see src/augment.py; applied to training batches only
+  scale: 0           # 0 = switched off: time shift only, as in the best Transformer
+  noise_std: 0       # 0 = switched off
+  max_shift: 50     # random circular time shift up to +-0.5 s

@@ -1,0 +1,25 @@
+Run 'tune_hybrid_shift_ema' on cuda: 622,117 parameters, 17,084 training ECGs
+epoch  1  train loss 0.3711  val loss 0.3246  val macro AUROC 0.8934  lr 6.00e-05  (7.0s)
+epoch  2  train loss 0.3132  val loss 0.3020  val macro AUROC 0.9083  lr 1.20e-04  (6.9s)
+epoch  3  train loss 0.2922  val loss 0.2934  val macro AUROC 0.9162  lr 1.80e-04  (5.9s)
+epoch  4  train loss 0.2811  val loss 0.2874  val macro AUROC 0.9209  lr 2.40e-04  (6.7s)
+epoch  5  train loss 0.2727  val loss 0.2866  val macro AUROC 0.9238  lr 3.00e-04  (6.0s)
+epoch  6  train loss 0.2614  val loss 0.2825  val macro AUROC 0.9260  lr 3.00e-04  (5.7s)
+epoch  7  train loss 0.2536  val loss 0.2809  val macro AUROC 0.9272  lr 3.00e-04  (5.7s)
+epoch  8  train loss 0.2476  val loss 0.2776  val macro AUROC 0.9287  lr 2.99e-04  (5.9s)
+epoch  9  train loss 0.2430  val loss 0.2794  val macro AUROC 0.9290  lr 2.97e-04  (6.8s)
+epoch 10  train loss 0.2381  val loss 0.2773  val macro AUROC 0.9300  lr 2.94e-04  (7.0s)
+epoch 11  train loss 0.2312  val loss 0.2772  val macro AUROC 0.9304  lr 2.91e-04  (6.9s)
+epoch 12  train loss 0.2270  val loss 0.2779  val macro AUROC 0.9307  lr 2.87e-04  (6.6s)
+epoch 13  train loss 0.2215  val loss 0.2777  val macro AUROC 0.9313  lr 2.82e-04  (6.1s)
+epoch 14  train loss 0.2154  val loss 0.2790  val macro AUROC 0.9311  lr 2.77e-04  (6.9s)
+epoch 15  train loss 0.2113  val loss 0.2800  val macro AUROC 0.9309  lr 2.71e-04  (6.9s)
+epoch 16  train loss 0.2055  val loss 0.2819  val macro AUROC 0.9310  lr 2.65e-04  (7.1s)
+epoch 17  train loss 0.2014  val loss 0.2847  val macro AUROC 0.9303  lr 2.58e-04  (7.3s)
+epoch 18  train loss 0.1965  val loss 0.2875  val macro AUROC 0.9299  lr 2.50e-04  (6.7s)
+epoch 19  train loss 0.1899  val loss 0.2891  val macro AUROC 0.9297  lr 2.42e-04  (6.1s)
+epoch 20  train loss 0.1844  val loss 0.2911  val macro AUROC 0.9296  lr 2.34e-04  (7.3s)
+epoch 21  train loss 0.1790  val loss 0.2941  val macro AUROC 0.9293  lr 2.25e-04  (7.5s)
+Early stopping: no improvement for 8 epochs.
+Best epoch 13 (val macro AUROC 0.9313), total training time 139s
+[tune_hybrid_shift_ema] val macro AUROC: 0.9313

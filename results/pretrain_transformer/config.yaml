@@ -1,0 +1,19 @@
+augment:
+  max_shift: 50
+batch_size: 64
+epochs: 100
+grad_clip: 1.0
+lr: 0.0003
+mask_ratio: 0.4
+model: transformer
+model_args:
+  d_model: 128
+  dropout: 0.1
+  mlp_dim: 256
+  n_heads: 4
+  n_layers: 4
+  patch_size: 50
+run_name: pretrain_transformer
+seed: 42
+warmup_epochs: 5
+weight_decay: 0.05

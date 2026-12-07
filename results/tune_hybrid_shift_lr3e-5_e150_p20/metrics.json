@@ -1,0 +1,26 @@
+{
+  "run": "tune_hybrid_shift_lr3e-5_e150_p20",
+  "model": "hybrid",
+  "params": 622117,
+  "train_time_s": 333.9,
+  "best_epoch": 43,
+  "epochs_run": 63,
+  "train_ecgs": 17084,
+  "device": "cuda",
+  "val_macro_auroc": 0.9246304433180791,
+  "val_auroc_per_class": {
+    "NORM": 0.9443487587974382,
+    "MI": 0.9159298464092985,
+    "STTC": 0.9357523785444058,
+    "CD": 0.9251852259726275,
+    "HYP": 0.9019360068666253
+  },
+  "threshold_rule": "f1",
+  "thresholds": {
+    "NORM": 0.4700000000000001,
+    "MI": 0.45000000000000007,
+    "STTC": 0.26000000000000006,
+    "CD": 0.43000000000000005,
+    "HYP": 0.31000000000000005
+  }
+}

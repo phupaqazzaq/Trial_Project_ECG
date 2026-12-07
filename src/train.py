@@ -5,6 +5,7 @@ Add --no-test for quick experiments (reports validation only, test fold untouche
 """
 
 import argparse
+import copy
 import json
 import math
 import os
@@ -41,11 +42,48 @@ def lr_factor(epoch, warmup_epochs, total_epochs, cosine_decay):
     return 0.5 * (1 + math.cos(math.pi * progress))
 
 
+class EMA:
+    """Exponential moving average (EMA) of the model weights.
+
+    After every training step, each averaged weight moves a small step towards the
+    current weight:  ema = decay * ema + (1 - decay) * weight.
+    With decay 0.999 the average covers roughly the last 1,000 steps (about 4 epochs),
+    so it smooths out the wobble of single steps. Validation and the saved checkpoint
+    use this averaged copy; the live model is the one that trains.
+    """
+
+    def __init__(self, model, decay):
+        self.decay = decay
+        self.steps = 0
+        self.model = copy.deepcopy(model)
+        for p in self.model.parameters():
+            p.requires_grad_(False)
+
+    @torch.no_grad()
+    def update(self, model):
+        self.steps += 1
+        # Warm start: a smaller decay in the first steps, so the average is not stuck
+        # near the random starting weights (reaches 0.999 after about 9,000 steps).
+        decay = min(self.decay, (1 + self.steps) / (10 + self.steps))
+        for ema_p, p in zip(self.model.parameters(), model.parameters()):
+            ema_p.mul_(decay).add_(p.detach(), alpha=1 - decay)
+        # BatchNorm running statistics (hybrid and CNN only) are averaged the same way,
+        # so they match the averaged weights. The integer step counter is just copied.
+        for ema_b, b in zip(self.model.buffers(), model.buffers()):
+            if ema_b.dtype.is_floating_point:
+                ema_b.mul_(decay).add_(b, alpha=1 - decay)
+            else:
+                ema_b.copy_(b)
+
+
 def train_one_epoch(model, loader, criterion, optimizer, scaler, device, use_amp, grad_clip,
-                    augment=None):
+                    augment=None, ema=None, label_smoothing=0.0):
     """One pass over the training data. Returns the average training loss.
 
     augment: the config's `augment` settings (plan Step 2), or None for no augmentation.
+    ema: an EMA object to update after every step, or None (the default, no averaging).
+    label_smoothing: e.g. 0.1 trains towards 0.95 / 0.05 instead of 1 / 0, so the model
+        is not pushed towards 100 % certainty. 0 (the default) = plain labels.
     """
     model.train()
     total_loss = 0.0
@@ -53,17 +91,25 @@ def train_one_epoch(model, loader, criterion, optimizer, scaler, device, use_amp
         x, y = x.to(device), y.to(device)
         if augment:
             x = augment_batch(x, augment)  # training batches only, never validation/test
+        # Softened targets: 1 -> 1 - s/2 and 0 -> s/2 (each class is a yes/no question).
+        y_train = y * (1 - label_smoothing) + 0.5 * label_smoothing
         optimizer.zero_grad()
         # autocast = mixed precision: faster on CUDA GPUs, switched off elsewhere
         with torch.autocast(device_type=device.type, enabled=use_amp):
-            loss = criterion(model(x), y)
+            logits = model(x)
+            loss = criterion(logits, y_train)
+            # The logged training loss is always measured against the real 0/1 labels,
+            # so it stays comparable with the validation loss and with older runs.
+            logged_loss = criterion(logits.detach(), y) if label_smoothing else loss
         scaler.scale(loss).backward()
         if grad_clip > 0:
             scaler.unscale_(optimizer)  # clip the real (unscaled) gradients
             torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
         scaler.step(optimizer)
         scaler.update()
-        total_loss += loss.item() * len(x)
+        if ema is not None:
+            ema.update(model)
+        total_loss += logged_loss.item() * len(x)
     return total_loss / len(loader.dataset)
 
 
@@ -123,6 +169,13 @@ def main():
     loaders, splits = get_dataloaders(config["batch_size"], config["seed"],
                                       config.get("train_fraction", 1.0))
     model = build_model(config).to(device)
+    if config.get("pretrained"):
+        # Start from self-supervised pre-trained weights (src/pretrain.py). Only the
+        # classification head is missing from the file; it starts random as usual.
+        state = torch.load(config["pretrained"], map_location=device)
+        missing, unexpected = model.load_state_dict(state, strict=False)
+        assert not unexpected and all(k.startswith("head.") for k in missing), (missing, unexpected)
+        print(f"Loaded pre-trained weights from {config['pretrained']} (new: {missing})")
     n_params = count_parameters(model)
     print(f"Run '{run_name}' on {device}: {n_params:,} parameters, "
           f"{len(splits['train']['y']):,} training ECGs")
@@ -146,6 +199,11 @@ def main():
     )
     scaler = torch.amp.GradScaler(enabled=use_amp)
 
+    # Optional weight averaging (config `ema_decay`, e.g. 0.999; off when missing).
+    # When on, validation, early stopping and best.pt all use the averaged weights.
+    ema = EMA(model, config["ema_decay"]) if config.get("ema_decay") else None
+    eval_model = ema.model if ema else model
+
     history = []
     best_auroc, best_epoch, epochs_without_improvement = 0.0, 0, 0
     start = time.time()
@@ -154,9 +212,10 @@ def main():
         lr_now = optimizer.param_groups[0]["lr"]
         train_loss = train_one_epoch(model, loaders["train"], criterion, optimizer, scaler,
                                      device, use_amp, config.get("grad_clip", 0),
-                                     config.get("augment"))
-        val_loss = validation_loss(model, loaders["val"], criterion, device)
-        val_probs, val_labels = predict(model, loaders["val"], device)
+                                     config.get("augment"), ema,
+                                     config.get("label_smoothing", 0.0))
+        val_loss = validation_loss(eval_model, loaders["val"], criterion, device)
+        val_probs, val_labels = predict(eval_model, loaders["val"], device)
         val_auroc, _ = auroc_scores(val_labels, val_probs)
         scheduler.step()
 
@@ -170,7 +229,7 @@ def main():
         # stop when it has not improved for `patience` epochs.
         if val_auroc > best_auroc:
             best_auroc, best_epoch, epochs_without_improvement = val_auroc, epoch, 0
-            torch.save(model.state_dict(), os.path.join(run_dir, "best.pt"))
+            torch.save(eval_model.state_dict(), os.path.join(run_dir, "best.pt"))
         else:
             epochs_without_improvement += 1
             if epochs_without_improvement >= config["patience"]:

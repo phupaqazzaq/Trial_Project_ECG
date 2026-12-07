@@ -4,10 +4,11 @@ Augmentation shows the model a slightly different version of each ECG every epoc
 so it cannot simply memorize the 17,084 training ECGs (= less overfitting).
 Validation and test ECGs are never augmented.
 
-Three changes, each switched on by a value in the config's `augment` section:
+Each change is switched on by a value in the config's `augment` section:
   scale:     multiply each ECG by a random factor in [1 - scale, 1 + scale]
   noise_std: add Gaussian noise (in standardized units, the signal's std is 1)
   max_shift: shift each ECG in time by up to this many steps (100 steps = 1 s)
+  crop:      keep one random piece of this many steps (added after Step 5, see below)
 """
 
 import torch
@@ -32,5 +33,13 @@ def augment_batch(x, augment):
         m = augment["max_shift"]
         shifts = torch.randint(-m, m + 1, (batch,)).tolist()
         x = torch.stack([torch.roll(x[i], shifts[i], dims=-1) for i in range(batch)])
+
+    if augment.get("crop", 0) > 0:
+        # Random crop (tuning idea 3): keep one random piece of `crop` steps per ECG,
+        # e.g. 250 steps = 2.5 s. Used together with the sliding-window wrapper
+        # (src/models/window.py), which averages over windows of the same length.
+        n = augment["crop"]
+        starts = torch.randint(0, x.shape[-1] - n + 1, (batch,)).tolist()
+        x = torch.stack([x[i, :, s:s + n] for i, s in enumerate(starts)])
 
     return x

@@ -1,0 +1,5 @@
+Loaded pre-trained weights from results/pretrain_transformer/pretrained.pt (new: ['head.weight', 'head.bias'])
+Run 'tune_transformer_shift_ema_e100_pre' on cuda: 610,565 parameters, 17,084 training ECGs
+Early stopping: no improvement for 8 epochs.
+Best epoch 53 (val macro AUROC 0.9152), total training time 202s
+[tune_transformer_shift_ema_e100_pre] val macro AUROC: 0.9152

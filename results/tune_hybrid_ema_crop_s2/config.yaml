@@ -1,0 +1,25 @@
+augment:
+  crop: 250
+  noise_std: 0
+  scale: 0
+batch_size: 64
+cosine_decay: true
+ema_decay: 0.999
+epochs: 100
+grad_clip: 1.0
+lr: 0.0003
+model: hybrid
+model_args:
+  d_model: 128
+  dropout: 0.1
+  mlp_dim: 256
+  n_heads: 4
+  n_layers: 4
+  seq_len: 250
+patience: 15
+run_name: tune_hybrid_ema_crop_s2
+seed: 2
+use_pos_weight: false
+warmup_epochs: 5
+weight_decay: 0.05
+window: 250

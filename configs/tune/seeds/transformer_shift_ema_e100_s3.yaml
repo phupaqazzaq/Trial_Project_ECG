@@ -1,0 +1,26 @@
+# 5-seed check (validation only): copy of configs/tune/transformer_shift_ema_e100.yaml with only the seed changed.
+run_name: tune_transformer_shift_ema_e100_s3
+model: transformer
+model_args:
+  patch_size: 50    # 50 steps = 0.5 s -> 20 patches
+  d_model: 128
+  n_heads: 4
+  n_layers: 4
+  mlp_dim: 256
+  dropout: 0.1
+
+seed: 3
+batch_size: 64
+epochs: 100        # cosine decay now spreads over 100 epochs
+patience: 8
+lr: 0.0003
+weight_decay: 0.05
+use_pos_weight: false
+warmup_epochs: 5        # linear warmup, then cosine decay
+cosine_decay: true
+grad_clip: 1.0
+ema_decay: 0.999   # average of roughly the last 1,000 steps (about 4 epochs), see EMA in src/train.py
+augment:            # see src/augment.py; applied to training batches only
+  scale: 0           # 0 = switched off in this ablation
+  noise_std: 0       # 0 = switched off in this ablation
+  max_shift: 50     # random circular time shift up to +-0.5 s

@@ -1,0 +1,26 @@
+{
+  "run": "tune_hybrid_shift_ema",
+  "model": "hybrid",
+  "params": 622117,
+  "train_time_s": 139.3,
+  "best_epoch": 13,
+  "epochs_run": 21,
+  "train_ecgs": 17084,
+  "device": "cuda",
+  "val_macro_auroc": 0.9313008340380489,
+  "val_auroc_per_class": {
+    "NORM": 0.9488344081483729,
+    "MI": 0.9268576172685762,
+    "STTC": 0.9384247293703413,
+    "CD": 0.9345802054463472,
+    "HYP": 0.9078072099566067
+  },
+  "threshold_rule": "f1",
+  "thresholds": {
+    "NORM": 0.5400000000000001,
+    "MI": 0.32000000000000006,
+    "STTC": 0.29000000000000004,
+    "CD": 0.4100000000000001,
+    "HYP": 0.25000000000000006
+  }
+}

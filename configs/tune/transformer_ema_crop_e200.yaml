@@ -1,0 +1,29 @@
+# Tuning idea 3 variant (validation only): same as configs/tune/transformer_ema_crop.yaml except run_name and epochs
+# (the 100-epoch run was still improving at its last epoch).
+run_name: tune_transformer_ema_crop_e200
+model: transformer
+model_args:
+  seq_len: 250      # the model sees 2.5 s at a time
+  patch_size: 50    # 50 steps = 0.5 s -> 5 patches per 2.5 s window
+  d_model: 128
+  n_heads: 4
+  n_layers: 4
+  mlp_dim: 256
+  dropout: 0.1
+
+seed: 42
+batch_size: 64
+epochs: 200         # cosine decay now spreads over 200 epochs
+patience: 15        # crops make the validation score noisier from epoch to epoch
+lr: 0.0003
+weight_decay: 0.05
+use_pos_weight: false
+warmup_epochs: 5        # linear warmup, then cosine decay
+cosine_decay: true
+grad_clip: 1.0
+ema_decay: 0.999   # average of roughly the last 1,000 steps (about 4 epochs), see EMA in src/train.py
+augment:            # see src/augment.py; applied to training batches only
+  scale: 0           # 0 = switched off in this ablation
+  noise_std: 0       # 0 = switched off in this ablation
+  crop: 250          # one random 2.5 s piece per ECG per epoch
+window: 250          # predict with 2.5 s windows, start every 1.25 s, average the 7 answers

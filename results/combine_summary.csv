@@ -1,0 +1,11 @@
+predictions,what,runs,single_mean,single_std,ensemble
+plain,CNN + EMA,5,0.9353,0.0004,0.9373
+plain,Hybrid + time shift + EMA,5,0.9309,0.0005,0.9346
+plain,Transformer + time shift + EMA,5,0.9189,0.0018,0.9249
+plain,CNN + hybrid,10,0.9357,0.0003,0.9373
+plain,CNN + hybrid + Transformer,15,0.9343,0.0006,0.9358
+shift_avg,CNN + EMA,5,0.9355,0.0004,0.9375
+shift_avg,Hybrid + time shift + EMA,5,0.9311,0.0008,0.9346
+shift_avg,Transformer + time shift + EMA,5,0.9225,0.0016,0.9264
+shift_avg,CNN + hybrid,10,0.9359,0.0003,0.9374
+shift_avg,CNN + hybrid + Transformer,15,0.9348,0.0005,0.936

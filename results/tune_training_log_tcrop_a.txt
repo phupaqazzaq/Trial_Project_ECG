@@ -1,0 +1,2 @@
+[tune_transformer_ema_crop_e200_s1] val macro AUROC: 0.9204
+[tune_transformer_ema_crop_e200_s2] val macro AUROC: 0.9202

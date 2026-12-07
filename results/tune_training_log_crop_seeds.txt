@@ -1,0 +1,8 @@
+[tune_cnn_ema_crop_s1] val macro AUROC: 0.9369
+[tune_cnn_ema_crop_s2] val macro AUROC: 0.9358
+[tune_cnn_ema_crop_s3] val macro AUROC: 0.9367
+[tune_cnn_ema_crop_s4] val macro AUROC: 0.9366
+[tune_hybrid_ema_crop_s1] val macro AUROC: 0.9325
+[tune_hybrid_ema_crop_s2] val macro AUROC: 0.9329
+[tune_hybrid_ema_crop_s3] val macro AUROC: 0.9333
+[tune_hybrid_ema_crop_s4] val macro AUROC: 0.9313

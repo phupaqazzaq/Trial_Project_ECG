@@ -1,0 +1,26 @@
+{
+  "run": "tune_cnn_ema_ls01",
+  "model": "cnn",
+  "params": 190757,
+  "train_time_s": 36.5,
+  "best_epoch": 14,
+  "epochs_run": 22,
+  "train_ecgs": 17084,
+  "device": "cuda",
+  "val_macro_auroc": 0.934453911814568,
+  "val_auroc_per_class": {
+    "NORM": 0.9489891463462883,
+    "MI": 0.936341727780084,
+    "STTC": 0.9377001629396561,
+    "CD": 0.9350733256245067,
+    "HYP": 0.9141651963823058
+  },
+  "threshold_rule": "f1",
+  "thresholds": {
+    "NORM": 0.5500000000000002,
+    "MI": 0.34,
+    "STTC": 0.34,
+    "CD": 0.37000000000000005,
+    "HYP": 0.24000000000000005
+  }
+}

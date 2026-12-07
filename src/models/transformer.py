@@ -56,7 +56,9 @@ class TransformerEncoder(nn.Module):
         )
         self.norm = nn.LayerNorm(d_model)
 
-    def forward(self, tokens):
+    def forward(self, tokens, return_tokens=False):
+        """return_tokens=True returns every output token (batch, n_tokens + 1, d_model)
+        instead of only [CLS]; used by the masked-patch pre-training (src/pretrain.py)."""
         batch = tokens.shape[0]
         cls = self.cls_token.expand(batch, -1, -1)   # one [CLS] per ECG
         x = torch.cat([cls, tokens], dim=1)          # (batch, n_tokens + 1, d_model)
@@ -67,6 +69,8 @@ class TransformerEncoder(nn.Module):
             x, attn = block(x)
             attentions.append(attn)
 
+        if return_tokens:
+            return self.norm(x)
         cls_out = self.norm(x)[:, 0]                 # the [CLS] token summarizes the whole ECG
         return cls_out, attentions
 

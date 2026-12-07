@@ -1,0 +1,26 @@
+{
+  "run": "tune_hybrid_lr3e-5_e150",
+  "model": "hybrid",
+  "params": 622117,
+  "train_time_s": 168.5,
+  "best_epoch": 24,
+  "epochs_run": 32,
+  "train_ecgs": 17084,
+  "device": "cuda",
+  "val_macro_auroc": 0.9218794546217619,
+  "val_auroc_per_class": {
+    "NORM": 0.9432172357251813,
+    "MI": 0.9135441169687745,
+    "STTC": 0.9347234708019628,
+    "CD": 0.9156446353296747,
+    "HYP": 0.9022678142832166
+  },
+  "threshold_rule": "f1",
+  "thresholds": {
+    "NORM": 0.37000000000000005,
+    "MI": 0.5000000000000001,
+    "STTC": 0.24000000000000005,
+    "CD": 0.31000000000000005,
+    "HYP": 0.33
+  }
+}

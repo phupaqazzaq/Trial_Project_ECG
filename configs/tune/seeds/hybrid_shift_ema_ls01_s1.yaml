@@ -1,0 +1,26 @@
+# 5-seed check (validation only): copy of configs/tune/hybrid_shift_ema_ls01.yaml with only the seed changed.
+run_name: tune_hybrid_shift_ema_ls01_s1
+model: hybrid
+model_args:
+  d_model: 128
+  n_heads: 4
+  n_layers: 4
+  mlp_dim: 256
+  dropout: 0.1
+
+seed: 1
+batch_size: 64
+epochs: 50
+patience: 8
+lr: 0.0003
+weight_decay: 0.05
+use_pos_weight: false
+warmup_epochs: 5
+cosine_decay: true
+grad_clip: 1.0
+ema_decay: 0.999   # average of roughly the last 1,000 steps (about 4 epochs), see EMA in src/train.py
+label_smoothing: 0.1   # train towards 0.95 / 0.05 instead of 1 / 0 (see train_one_epoch)
+augment:            # see src/augment.py; applied to training batches only
+  scale: 0           # 0 = switched off
+  noise_std: 0       # 0 = switched off
+  max_shift: 50     # random circular time shift up to +-0.5 s

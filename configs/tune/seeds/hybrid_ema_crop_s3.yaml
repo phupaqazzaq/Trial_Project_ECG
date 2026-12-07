@@ -1,0 +1,27 @@
+# 5-seed check (validation only): copy of configs/tune/hybrid_ema_crop.yaml with only the seed changed.
+run_name: tune_hybrid_ema_crop_s3
+model: hybrid
+model_args:
+  seq_len: 250      # the model sees 2.5 s at a time
+  d_model: 128
+  n_heads: 4
+  n_layers: 4
+  mlp_dim: 256
+  dropout: 0.1
+
+seed: 3
+batch_size: 64
+epochs: 100         # crops: each epoch shows only 2.5 of the 10 s, so allow more epochs
+patience: 15        # crops make the validation score noisier from epoch to epoch
+lr: 0.0003
+weight_decay: 0.05
+use_pos_weight: false
+warmup_epochs: 5
+cosine_decay: true
+grad_clip: 1.0
+ema_decay: 0.999   # average of roughly the last 1,000 steps (about 4 epochs), see EMA in src/train.py
+augment:            # see src/augment.py; applied to training batches only
+  scale: 0           # 0 = switched off
+  noise_std: 0       # 0 = switched off
+  crop: 250          # one random 2.5 s piece per ECG per epoch
+window: 250          # predict with 2.5 s windows, start every 1.25 s, average the 7 answers

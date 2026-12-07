@@ -1,0 +1,28 @@
+# Tuning idea 4 variant (validation only): same as configs/tune/transformer_shift_ema_e100_pre.yaml except run_name and lr
+# (a lower learning rate changes the pre-trained weights more gently).
+run_name: tune_transformer_shift_ema_e100_pre_lr1e-4
+model: transformer
+model_args:
+  patch_size: 50    # 50 steps = 0.5 s -> 20 patches
+  d_model: 128
+  n_heads: 4
+  n_layers: 4
+  mlp_dim: 256
+  dropout: 0.1
+
+seed: 42
+batch_size: 64
+epochs: 100        # cosine decay now spreads over 100 epochs
+patience: 8
+lr: 0.0001         # 3x lower than 0.0003
+weight_decay: 0.05
+use_pos_weight: false
+warmup_epochs: 5        # linear warmup, then cosine decay
+cosine_decay: true
+grad_clip: 1.0
+ema_decay: 0.999   # average of roughly the last 1,000 steps (about 4 epochs), see EMA in src/train.py
+augment:            # see src/augment.py; applied to training batches only
+  scale: 0           # 0 = switched off in this ablation
+  noise_std: 0       # 0 = switched off in this ablation
+  max_shift: 50     # random circular time shift up to +-0.5 s
+pretrained: results/pretrain_transformer/pretrained.pt   # from python -m src.pretrain

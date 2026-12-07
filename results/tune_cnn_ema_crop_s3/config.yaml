@@ -1,0 +1,18 @@
+augment:
+  crop: 250
+batch_size: 64
+cosine_decay: false
+ema_decay: 0.999
+epochs: 100
+grad_clip: 0
+lr: 0.001
+model: cnn
+model_args:
+  dropout: 0.3
+patience: 15
+run_name: tune_cnn_ema_crop_s3
+seed: 3
+use_pos_weight: false
+warmup_epochs: 0
+weight_decay: 0.01
+window: 250
